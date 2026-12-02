@@ -472,7 +472,7 @@
 
 .zsl-reference summary {
   display: grid;
-  grid-template-columns: 3.375rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 0.9375rem;
