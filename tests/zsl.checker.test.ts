@@ -65,6 +65,35 @@ describe('checkExpression', () => {
     },
   )
 
+  it.each([
+    { args: "'2026-11-27T05:30:00Z', 'yyyy-MM-dd'", actualArguments: 2 },
+    {
+      args: "'2026-11-27T05:30:00Z', 'yyyy-MM-dd', 'UTC', 'UTC'",
+      actualArguments: 4,
+    },
+  ])(
+    'reports a FORMAT_DATE arity error for $actualArguments arguments',
+    ({ args, actualArguments }) => {
+      const prefix = 'true ? 1 : '
+      const input = `${prefix}FORMAT_DATE(${args})`
+
+      expect(() => checkExpression(parseExpression(input))).toThrow(
+        expect.objectContaining({
+          code: 'INVALID_ARGUMENT_COUNT',
+          functionName: 'FORMAT_DATE',
+          expectedArguments: 3,
+          actualArguments,
+          issues: [
+            expect.objectContaining({
+              kind: 'validation',
+              span: { start: prefix.length, end: input.length },
+            }),
+          ],
+        }),
+      )
+    },
+  )
+
   // 검사기는 단락 평가나 삼항 분기가 건너뛸 호출도 확인한다.
   // 여러 오류가 있으면 원문에서 먼저 시작하는 호출의 범위를 보고한다.
   it.each([

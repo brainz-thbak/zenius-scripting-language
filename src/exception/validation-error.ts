@@ -111,6 +111,53 @@ export class ZslUnformattableNumberError extends ZslValidationError {
   }
 }
 
+export class ZslInvalidDateValueError extends ZslValidationError {
+  override readonly name = 'ZslInvalidDateValueError'
+  override readonly code = 'INVALID_DATE_VALUE'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message:
+          'FORMAT_DATE의 첫 인자는 Z 또는 UTC 오프셋이 포함된 유효한 ISO 날짜·시간이어야 합니다.',
+        span,
+      },
+    ])
+  }
+}
+
+export class ZslInvalidDateFormatError extends ZslValidationError {
+  override readonly name = 'ZslInvalidDateFormatError'
+  override readonly code = 'INVALID_DATE_FORMAT'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message: 'FORMAT_DATE에서 사용할 수 없는 날짜 서식입니다.',
+        span,
+      },
+    ])
+  }
+}
+
+export class ZslInvalidTimeZoneError extends ZslValidationError {
+  override readonly name = 'ZslInvalidTimeZoneError'
+  override readonly code = 'INVALID_TIME_ZONE'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message:
+          'FORMAT_DATE의 시간대는 UTC 또는 유효한 IANA 시간대 이름이어야 합니다.',
+        span,
+      },
+    ])
+  }
+}
+
 export class ZslInvalidArgumentTypeError extends ZslValidationError {
   override readonly name = 'ZslInvalidArgumentTypeError'
   override readonly code = 'INVALID_ARGUMENT_TYPE'

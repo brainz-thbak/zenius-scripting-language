@@ -7,6 +7,7 @@ import {
   ZslUnknownFunctionError,
 } from '../exception/index.js'
 import type { ZslContext } from '../expression/index.js'
+import { formatDate } from './format-date.js'
 import { formatNum } from './format-num.js'
 
 export interface EvaluatedArgument {
@@ -33,6 +34,7 @@ export const builtinFunctions: ReadonlyMap<string, BuiltinFunction> = new Map([
   ['GET', { arity: { kind: 'minimum', count: 2 }, evaluate: get }],
   ['EXIST', { arity: { kind: 'minimum', count: 2 }, evaluate: exist }],
   ['FORMAT_NUM', { arity: { kind: 'exact', count: 2 }, evaluate: formatNum }],
+  ['FORMAT_DATE', { arity: { kind: 'exact', count: 3 }, evaluate: formatDate }],
 ])
 
 export function resolveCall(call: CallAst): EvaluateFunction {

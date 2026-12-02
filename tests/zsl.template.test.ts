@@ -6,6 +6,7 @@ import {
   ZslError,
   ZslInvalidArgumentCountError,
   ZslInvalidArgumentTypeError,
+  ZslInvalidTimeZoneError,
   ZslInvalidNumberFormatError,
   ZslSyntaxError,
   ZslUnformattableNumberError,
@@ -580,6 +581,41 @@ describe('ZSL templates', () => {
       '탐지 건수 12,345건',
     )
     expect(expression.evaluate({})).toBe('탐지 건수 0건')
+  })
+
+  it('formats the event time and displays its fallback with FORMAT_DATE', () => {
+    const expression = zsl.compile(
+      "발생 시각 ${GET('event', 'occurredAt') == null ? '미확인' : FORMAT_DATE(GET('event', 'occurredAt'), 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+    )
+
+    expect(
+      expression.evaluate({ event: { occurredAt: '2026-11-27T05:30:00Z' } }),
+    ).toBe('발생 시각 2026-11-27 14:30')
+    expect(expression.evaluate({})).toBe('발생 시각 미확인')
+  })
+
+  it('reports the invalid FORMAT_DATE time zone at the template argument span', () => {
+    const argument = "GET('event', 'timeZone')"
+    const input = `🌐 발생 시각 \${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd', ${argument})}`
+    const expression = zsl.compile(input)
+    const start = input.indexOf(argument)
+
+    assert.throws(
+      () => expression.evaluate({ event: { timeZone: 'Bad/Zone' } }),
+      (error) => {
+        expect(error).toBeInstanceOf(ZslInvalidTimeZoneError)
+        expect(error).toMatchObject({
+          code: 'INVALID_TIME_ZONE',
+          issues: [
+            {
+              kind: 'validation',
+              span: { start, end: start + argument.length },
+            },
+          ],
+        })
+        return true
+      },
+    )
   })
 
   it('reports the missing comparison value at its template source span', () => {

@@ -92,6 +92,22 @@ describe('parseExpression', () => {
     })
   })
 
+  it('parses FORMAT_DATE as a builtin call with three arguments', () => {
+    expect(
+      parseExpression(
+        "FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd', 'UTC')",
+      ),
+    ).toMatchObject({
+      kind: 'call',
+      name: 'FORMAT_DATE',
+      args: [
+        { kind: 'literal', value: '2026-11-27T05:30:00Z' },
+        { kind: 'literal', value: 'yyyy-MM-dd' },
+        { kind: 'literal', value: 'UTC' },
+      ],
+    })
+  })
+
   it('accepts every builtin function named in the EBNF and registry', () => {
     const spec = readFileSync(
       new URL('../spec/zsl.ebnf', import.meta.url),

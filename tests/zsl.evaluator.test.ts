@@ -565,6 +565,99 @@ describe('EXIST', () => {
   })
 })
 
+describe('FORMAT_DATE', () => {
+  it.each([
+    [
+      '2026-11-27T05:30:00Z',
+      'yyyy-MM-dd HH:mm',
+      'Asia/Seoul',
+      '2026-11-27 14:30',
+    ],
+    [
+      '2026-11-27T23:30:45.12Z',
+      'yyyy-MM-dd HH:mm:ss.SSS',
+      'Asia/Seoul',
+      '2026-11-28 08:30:45.120',
+    ],
+    [
+      '2026-11-27T14:30:00+09:00',
+      'yyyy-MM-dd HH:mm',
+      'UTC',
+      '2026-11-27 05:30',
+    ],
+    [
+      '2026-01-01T23:30:00-03:30',
+      'yyyy/MM/dd HH:mm',
+      'UTC',
+      '2026/01/02 03:00',
+    ],
+    [
+      '2024-02-29T00:00:00.1Z',
+      'yyyyMMdd HH:mm:ss.SSS',
+      'UTC',
+      '20240229 00:00:00.100',
+    ],
+    ['2026-03-08T06:59:00Z', 'HH:mm', 'America/New_York', '01:59'],
+    ['2026-03-08T07:00:00Z', 'HH:mm', 'America/New_York', '03:00'],
+    ['2026-07-01T12:00:00Z', 'HH:mm', 'us/eastern', '08:00'],
+    ['2026-07-01T12:00:00Z', 'HH:mm', 'CET', '14:00'],
+    ['2026-07-01T12:00:00Z', 'HH:mm', 'Etc/GMT+5', '07:00'],
+    ['0000-01-01T00:00:00Z', 'yyyy-MM-dd', 'UTC', '0000-01-01'],
+    ['0000-01-01T00:00:00+01:00', 'yyyy-MM-dd', 'UTC', '-0001-12-31'],
+    ['9999-12-31T23:00:00Z', 'yyyy-MM-dd', 'Asia/Seoul', '10000-01-01'],
+  ])('formats %s with %s in %s', (value, pattern, timeZone, expected) => {
+    const input = `FORMAT_DATE('${value}', '${pattern}', '${timeZone}')`
+    expect(evaluateExpression(parseExpression(input))).toBe(expected)
+  })
+
+  it.each([
+    [0, 0, 'INVALID_ARGUMENT_TYPE'],
+    [1, false, 'INVALID_ARGUMENT_TYPE'],
+    [2, null, 'INVALID_ARGUMENT_TYPE'],
+    [0, '2026-02-29T05:30:00Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-04-31T05:30:00Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30:00', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T24:00:00Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30:60Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30:00.1234Z', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30:00+24:00', 'INVALID_DATE_VALUE'],
+    [0, '2026-11-27T05:30:00+09:60', 'INVALID_DATE_VALUE'],
+    [1, 'yyyy-WW', 'INVALID_DATE_FORMAT'],
+    [1, 'yyyy-MM-ddTHH:mm', 'INVALID_DATE_FORMAT'],
+    [1, '---', 'INVALID_DATE_FORMAT'],
+    [1, '', 'INVALID_DATE_FORMAT'],
+    [2, 'Bad/Zone', 'INVALID_TIME_ZONE'],
+    [2, '+09:00', 'INVALID_TIME_ZONE'],
+    [2, 'PST', 'INVALID_TIME_ZONE'],
+    [2, 'pst', 'INVALID_TIME_ZONE'],
+    [2, 'CST', 'INVALID_TIME_ZONE'],
+    [2, 'US/Pacific-New', 'INVALID_TIME_ZONE'],
+    [2, 'SystemV/EST5', 'INVALID_TIME_ZONE'],
+    [2, 'Asia/Kathmandu', 'INVALID_TIME_ZONE'],
+  ])('reports argument %i with value %j as %s', (index, value, code) => {
+    const args = ["'2026-11-27T05:30:00Z'", "'yyyy-MM-dd'", "'UTC'"]
+    const argument = JSON.stringify(value)
+    args[index] = argument
+    const input = `FORMAT_DATE(${args.join(', ')})`
+    const start =
+      'FORMAT_DATE('.length +
+      args.slice(0, index).reduce((length, arg) => length + arg.length + 2, 0)
+
+    expect(() => evaluateExpression(parseExpression(input))).toThrow(
+      expect.objectContaining({
+        code,
+        issues: [
+          expect.objectContaining({
+            kind: 'validation',
+            span: { start, end: start + argument.length },
+          }),
+        ],
+      }),
+    )
+  })
+})
+
 describe('FORMAT_NUM', () => {
   it.each([
     ['1234567890123.1', '# ????/????', '1234567890123    1/10  '],

@@ -219,6 +219,36 @@ zsl.compile("${FORMAT_NUM(GET('stats', 'value'), '0')}").evaluate({
 })
 ```
 
+### ZslInvalidDateValueError
+
+`INVALID_DATE_VALUE`. `FORMAT_DATE`의 첫 인자가 [입력 형식](../functions/format-date.md#호출-형식)에 맞는 유효한 날짜·시간이 아니다. 생성자는 첫 번째 인자의 `span`을 받는다.
+
+```ts
+zsl
+  .compile("${FORMAT_DATE('2026-02-29T05:30:00Z', 'yyyy-MM-dd', 'UTC')}")
+  .evaluate()
+```
+
+### ZslInvalidDateFormatError
+
+`INVALID_DATE_FORMAT`. `FORMAT_DATE`의 [출력 서식](../functions/format-date.md#출력-서식)이 유효하지 않다. 생성자는 두 번째 인자의 `span`을 받는다.
+
+```ts
+zsl
+  .compile("${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-WW', 'UTC')}")
+  .evaluate()
+```
+
+### ZslInvalidTimeZoneError
+
+`INVALID_TIME_ZONE`. `FORMAT_DATE`의 출력 시간대가 `UTC` 또는 유효한 IANA 시간대 이름이 아니다. 생성자는 세 번째 인자의 `span`을 받는다.
+
+```ts
+zsl
+  .compile("${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd', 'Bad/Zone')}")
+  .evaluate()
+```
+
 ### ZslInvalidFunctionResultError
 
 `INVALID_FUNCTION_RESULT`. 평가 중 `GET`의 결과가 문자열, 불리언, `null`, 유한한 `number`에 해당하지 않는다.

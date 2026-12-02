@@ -54,6 +54,20 @@ export const samples: readonly [Sample, ...Sample[]] = [
     },
   },
   {
+    id: 'date-format',
+    name: '날짜 서식',
+    description: 'FORMAT_DATE로 이벤트 시각을 서울 시간으로 표시하기',
+    input: {
+      source:
+        "발생 시각: ${GET('event', 'occurredAt') == null ? '미확인' : FORMAT_DATE(GET('event', 'occurredAt'), 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+      context: JSON.stringify(
+        { event: { occurredAt: '2026-11-27T05:30:00Z' } },
+        null,
+        2,
+      ),
+    },
+  },
+  {
     id: 'precision',
     name: '큰 정수와 소수',
     description: '안전 정수 범위를 넘는 값 확인하기',
@@ -92,6 +106,13 @@ export const quickReference = [
     name: '숫자 서식',
     description: '숫자를 지정한 서식의 문자열로 표시합니다.',
     example: "${FORMAT_NUM(1234.5, '#,##0.00')}",
+  },
+  {
+    notation: 'FORMAT_DATE',
+    name: '날짜 서식',
+    description: '날짜와 시간을 지정한 시간대와 서식으로 표시합니다.',
+    example:
+      "${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
   },
   {
     notation: '? :',
