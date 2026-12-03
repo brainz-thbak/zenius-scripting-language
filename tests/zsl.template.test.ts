@@ -8,6 +8,7 @@ import {
   ZslInvalidArgumentTypeError,
   ZslInvalidTimeZoneError,
   ZslInvalidNumberFormatError,
+  ZslOutputLengthLimitExceededError,
   ZslSyntaxError,
   ZslUnformattableNumberError,
   ZslUnexpectedCharacterError,
@@ -213,6 +214,30 @@ describe('ZSL compile input and length limits', () => {
     )
   })
 
+  it.each(["${'abc' + 'def'}", "${('abcdef' + 'g') == 'x'}"])(
+    'checks concatenation in %s against the template output limit',
+    (source) => {
+      const expression = new ZSL({ maxOutputLength: 5 }).compile(source)
+
+      assert.throws(
+        () => expression.evaluate(),
+        (error) => {
+          assert.ok(error instanceof ZslOutputLengthLimitExceededError)
+          assert.equal(error.code, 'OUTPUT_LENGTH_LIMIT_EXCEEDED')
+          return true
+        },
+      )
+    },
+  )
+
+  it('accepts a concatenation result at the template output limit', () => {
+    const expression = new ZSL({ maxOutputLength: 5 }).compile(
+      "${'ab' + 'cde'}",
+    )
+
+    expect(expression.evaluate()).toBe('abcde')
+  })
+
   it('enforces the default output limit at the evaluated text boundary', () => {
     const expression = zsl.compile('${event::value}')
     const value = 'x'.repeat(65_536)
@@ -410,6 +435,12 @@ describe('ZSL templates', () => {
     { source: ' } { $ \\ ', expected: ' } { $ \\ ' },
     { source: '${4 + 6}', expected: '10' },
     { source: '4 + 6 = ${4 + 6}', expected: '4 + 6 = 10' },
+    {
+      source: "${'건수 ' + event::n}",
+      equivalentSource: '건수 ${event::n}',
+      context: { event: { n: 7 } },
+      expected: '건수 7',
+    },
     { source: '{${1}${2}} tail', expected: '{12} tail' },
     { source: '${null}/${true}/${false}/${""}', expected: 'null/true/false/' },
     { source: "${'}'}", expected: '}' },
@@ -419,11 +450,15 @@ describe('ZSL templates', () => {
     { source: "${'\\\\'}tail", expected: '\\tail' },
     { source: "\\\\${'${value}'}", expected: '\\${value}' },
     { source: ' \r\n${\r\n\t4 + 6\n}\r\t ', expected: ' \r\n10\r\t ' },
-  ])('evaluates "$source"', ({ source, expected }) => {
-    const expression = zsl.compile(source)
-
-    expect(expression.evaluate()).toBe(expected)
-  })
+  ])(
+    'evaluates "$source"',
+    ({ source, equivalentSource, context, expected }) => {
+      expect(zsl.compile(source).evaluate(context)).toBe(expected)
+      if (equivalentSource !== undefined) {
+        expect(zsl.compile(equivalentSource).evaluate(context)).toBe(expected)
+      }
+    },
+  )
 
   it.each([
     { source: '예시: \\${42}', expected: '예시: ${42}' },

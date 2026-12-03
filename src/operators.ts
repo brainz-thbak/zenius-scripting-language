@@ -3,6 +3,7 @@ const arithmeticPrecedence = {
   '-': 6,
   '*': 7,
   '/': 7,
+  '%': 7,
 }
 
 const equalityPrecedence = {

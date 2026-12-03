@@ -403,6 +403,28 @@ describe('ZSL errors', () => {
       span: { start: 6, end: 43 },
     },
     {
+      input: '5 % 0',
+      type: ZslDivisionByZeroError,
+      code: 'DIVISION_BY_ZERO',
+      message: '0으로 나눌 수 없습니다.',
+      span: { start: 6, end: 7 },
+    },
+    {
+      input: '5 % event::zero',
+      context: { event: { zero: 0n } },
+      type: ZslDivisionByZeroError,
+      code: 'DIVISION_BY_ZERO',
+      message: '0으로 나눌 수 없습니다.',
+      span: { start: 6, end: 17 },
+    },
+    {
+      input: 'true + (1 % 0)',
+      type: ZslDivisionByZeroError,
+      code: 'DIVISION_BY_ZERO',
+      message: '0으로 나눌 수 없습니다.',
+      span: { start: 14, end: 15 },
+    },
+    {
       input: `${'9'.repeat(308)} * 2`,
       type: ZslNonFiniteArithmeticResultError,
       code: 'NON_FINITE_ARITHMETIC_RESULT',
@@ -417,11 +439,40 @@ describe('ZSL errors', () => {
       span: { start: 2, end: 316 },
     },
     {
+      input: 'event::a % event::b',
+      context: { event: { a: 10n ** 400n, b: 10n ** 400n + 1n } },
+      type: ZslNonFiniteArithmeticResultError,
+      code: 'NON_FINITE_ARITHMETIC_RESULT',
+      message: '산술 연산 결과는 유한한 값이어야 합니다.',
+      span: { start: 2, end: 21 },
+    },
+    {
       input: '1 + true',
       type: ZslInvalidArithmeticOperandTypeError,
       code: 'INVALID_ARITHMETIC_OPERAND_TYPE',
       message: '산술 연산의 피연산자는 숫자여야 합니다.',
       span: { start: 6, end: 10 },
+    },
+    {
+      input: "'a' % 2",
+      type: ZslInvalidArithmeticOperandTypeError,
+      code: 'INVALID_ARITHMETIC_OPERAND_TYPE',
+      message: '산술 연산의 피연산자는 숫자여야 합니다.',
+      span: { start: 2, end: 5 },
+    },
+    {
+      input: "'a' % (1 / 0)",
+      type: ZslInvalidArithmeticOperandTypeError,
+      code: 'INVALID_ARITHMETIC_OPERAND_TYPE',
+      message: '산술 연산의 피연산자는 숫자여야 합니다.',
+      span: { start: 2, end: 5 },
+    },
+    {
+      input: 'true + null',
+      type: ZslInvalidArithmeticOperandTypeError,
+      code: 'INVALID_ARITHMETIC_OPERAND_TYPE',
+      message: '산술 연산의 피연산자는 숫자여야 합니다.',
+      span: { start: 2, end: 6 },
     },
     {
       input: 'true > (1 / 0)',
@@ -446,10 +497,10 @@ describe('ZSL errors', () => {
     },
   ])(
     'reports $code while evaluating',
-    ({ input, type, code, message, span, details }) => {
+    ({ input, type, code, message, span, details, context }) => {
       const expression = zsl.compile(`\${${input}}`)
       assert.throws(
-        () => expression.evaluate({ event: { value: {} } }),
+        () => expression.evaluate(context ?? { event: { value: {} } }),
         (error: unknown) => {
           expect(error).toBeInstanceOf(type)
           expect(error).toBeInstanceOf(ZslValidationError)

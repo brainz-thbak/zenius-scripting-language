@@ -28,6 +28,42 @@ describe('evaluateExpression', () => {
   it.each([
     ...literalCases,
     { name: 'addition', input: '1 + 2', expected: 3 },
+    { name: 'string concatenation', input: "'건수 ' + 3", expected: '건수 3' },
+    {
+      name: 'addition before concatenation',
+      input: "1 + 2 + '건'",
+      expected: '3건',
+    },
+    {
+      name: 'left-associative concatenation',
+      input: "'건' + 1 + 2",
+      expected: '건12',
+    },
+    {
+      name: 'concatenation with null',
+      input: "'값: ' + null",
+      expected: '값: null',
+    },
+    {
+      name: 'concatenation with a boolean',
+      input: "'참: ' + true",
+      expected: '참: true',
+    },
+    {
+      name: 'concatenation with a small decimal',
+      input: "'작은 값: ' + 0.0000001",
+      expected: '작은 값: 0.0000001',
+    },
+    {
+      name: 'concatenation with a right string',
+      input: "true + 'a'",
+      expected: 'truea',
+    },
+    {
+      name: 'concatenation with a big integer',
+      input: "'큰 값: ' + 9007199254740993",
+      expected: '큰 값: 9007199254740993',
+    },
     { name: 'subtraction', input: '7 - 3', expected: 4 },
     { name: 'negative integer', input: '-1', expected: -1 },
     { name: 'negative decimal', input: '-1.005', expected: -1.005 },
@@ -45,6 +81,19 @@ describe('evaluateExpression', () => {
     },
     { name: 'multiplication', input: '3 * 4', expected: 12 },
     { name: 'division', input: '8 / 2', expected: 4 },
+    { name: 'remainder', input: '7 % 3', expected: 1 },
+    {
+      name: 'remainder with a negative dividend',
+      input: '-7 % 3',
+      expected: -1,
+    },
+    { name: 'remainder with a negative divisor', input: '7 % -3', expected: 1 },
+    { name: 'decimal remainder', input: '5.5 % 2', expected: 1.5 },
+    {
+      name: 'mixed integer remainder',
+      input: '9007199254740993 % 10',
+      expected: 3n,
+    },
     { name: 'precedence', input: '1 + 2 * 3', expected: 7 },
     { name: 'parentheses', input: '(1 + 2) * 3', expected: 9 },
     { name: 'nested parentheses', input: '((1 + 2) * (3 + 4))', expected: 21 },

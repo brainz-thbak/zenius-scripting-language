@@ -436,6 +436,18 @@ describe('parseExpression', () => {
     },
   )
 
+  // %는 *, /와 같은 우선순위로 묶이고 같은 우선순위끼리는 왼쪽부터 묶인다.
+  it.each([
+    { input: '1 + 7 % 3', operator: '+', right: { operator: '%' } },
+    { input: '12 / 4 % 3', operator: '%', left: { operator: '/' } },
+    { input: '14 % 4 / 2', operator: '/', left: { operator: '%' } },
+  ])('groups the remainder operator in $input', ({ input, ...expected }) => {
+    expect(parseExpression(input)).toMatchObject({
+      kind: 'binary',
+      ...expected,
+    })
+  })
+
   // 같은 연산자가 반복되면 왼쪽 두 항을 먼저 묶어 바깥 노드의 왼쪽에 둔다.
   // &&, ||, ??가 각각 이 결합 규칙을 따르는지 AST 모양으로 확인한다.
   it.each([

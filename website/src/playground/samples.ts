@@ -81,6 +81,22 @@ export const samples: readonly [Sample, ...Sample[]] = [
     },
   },
   {
+    id: 'remainder-concat',
+    name: '나머지와 문자열 연결',
+    description: '%로 나머지를 구하고 +로 문자열 이어 붙이기',
+    input: {
+      source: [
+        "${'남은 좌석: ' + seat::total % seat::perRow + '석'}",
+        "${'담당자: ' + (event::assignee ?? '미지정')}",
+      ].join('\n'),
+      context: JSON.stringify(
+        { seat: { total: 47, perRow: 10 }, event: { assignee: null } },
+        null,
+        2,
+      ),
+    },
+  },
+  {
     id: 'precision',
     name: '큰 정수와 소수',
     description: '안전 정수 범위를 넘는 값 확인하기',
@@ -113,6 +129,20 @@ export const quickReference = [
     description:
       '숫자의 부호를 바꿉니다. 연달아 쓰려면 -(-1)처럼 괄호로 감쌉니다.',
     example: '${-metric::drop}',
+  },
+  {
+    notation: '%',
+    name: '나머지',
+    description:
+      '왼쪽 값을 오른쪽 값으로 나눈 나머지입니다. 결과의 부호는 왼쪽 값을 따릅니다.',
+    example: '${47 % 10}',
+  },
+  {
+    notation: '+',
+    name: '문자열 연결',
+    description:
+      '한쪽이 문자열이면 다른 쪽 값을 템플릿 출력과 같은 문자열로 바꿔 이어 붙입니다.',
+    example: "${'건수 ' + 3}",
   },
   {
     notation: '::',

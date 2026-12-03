@@ -1,14 +1,10 @@
-import type {
-  ExpressionAst,
-  LiteralValue,
-  TemplateAst,
-  TemplatePart,
-} from '../ast/index.js'
-import { evaluateExpression } from '../evaluator/index.js'
+import type { ExpressionAst, TemplateAst, TemplatePart } from '../ast/index.js'
 import {
-  ZslOutputLengthLimitExceededError,
-  ZslUnsupportedExpressionNodeError,
-} from '../exception/index.js'
+  evaluateExpression,
+  joinWithinOutputLimit,
+  renderValue,
+} from '../evaluator/index.js'
+import { ZslUnsupportedExpressionNodeError } from '../exception/index.js'
 import type { ExpressionContract, ZslContext } from './types.js'
 
 export class Expression implements ExpressionContract {
@@ -40,32 +36,13 @@ export class Expression implements ExpressionContract {
       const renderedPart =
         part.kind === 'text'
           ? part.value
-          : renderValue(evaluateExpression(part.expression, context))
-      if (
-        maxOutputLength !== undefined &&
-        result.length + renderedPart.length > maxOutputLength
-      ) {
-        throw new ZslOutputLengthLimitExceededError(maxOutputLength)
-      }
-      result += renderedPart
+          : renderValue(
+              evaluateExpression(part.expression, context, maxOutputLength),
+            )
+      result = joinWithinOutputLimit(result, renderedPart, maxOutputLength)
     }
     return result
   }
-}
-
-function renderValue(value: LiteralValue): string {
-  const text = String(value)
-  if (typeof value !== 'number') {
-    return text
-  }
-  const exponentOffset = text.indexOf('e-')
-  if (exponentOffset === -1) {
-    return text
-  }
-  const sign = text.startsWith('-') ? '-' : ''
-  const exponent = Number(text.slice(exponentOffset + 2))
-  const digits = text.slice(sign.length, exponentOffset).replace('.', '')
-  return `${sign}0.${'0'.repeat(exponent - 1)}${digits}`
 }
 
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] }

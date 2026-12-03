@@ -27,6 +27,8 @@ import {
   type EvaluatedArgument,
   resolveCall,
 } from '../functions/functions.js'
+import { joinWithinOutputLimit } from './output-limit.js'
+import { renderValue } from './render-value.js'
 
 const arithmeticOperations: Readonly<
   Record<ArithmeticOperator, (left: number, right: number) => number>
@@ -35,6 +37,7 @@ const arithmeticOperations: Readonly<
   '-': (left, right) => left - right,
   '*': (left, right) => left * right,
   '/': (left, right) => left / right,
+  '%': (left, right) => left % right,
 }
 
 const orderingOperations: Readonly<
@@ -64,8 +67,16 @@ type PendingOperation =
       readonly node: Extract<ExpressionAst, { kind: 'binary' }>
     }
   | {
+      readonly kind: 'additionRight'
+      readonly left: LiteralValue
+      readonly leftSpan: SourceSpan
+      readonly rightSpan: SourceSpan
+      readonly span: SourceSpan
+    }
+  | {
       readonly kind: 'arithmeticRight'
-      readonly operator: ArithmeticOperator
+      // +는 문자열 연결 여부를 정해야 하므로 additionRight로만 평가한다.
+      readonly operator: Exclude<ArithmeticOperator, '+'>
       readonly left: NumericValue
       readonly rightSpan: SourceSpan
       readonly span: SourceSpan
@@ -91,9 +102,11 @@ type PendingOperation =
     }
   | { readonly kind: 'pathKey'; readonly walk: PathWalk }
 
+// maxOutputLength를 주면 문자열 연결 결과의 길이도 그 한도로 제한한다.
 export function evaluateExpression(
   ast: ExpressionAst,
   context: ZslContext = {},
+  maxOutputLength?: number,
 ): LiteralValue {
   const pending: PendingOperation[] = []
   let value = descendToValue(ast, pending, context)
@@ -152,6 +165,16 @@ export function evaluateExpression(
               left: value,
             })
             break
+          // 문자열 연결 여부는 양쪽 값을 모두 알아야 정할 수 있다.
+          case '+':
+            pending.push({
+              kind: 'additionRight',
+              left: value,
+              leftSpan: binary.left.span,
+              rightSpan: binary.right.span,
+              span: binary.span,
+            })
+            break
           default:
             pending.push({
               kind: 'arithmeticRight',
@@ -164,20 +187,33 @@ export function evaluateExpression(
         value = descendToValue(binary.right, pending, context)
         break
       }
+      case 'additionRight': {
+        const { left } = frame
+        if (typeof left === 'string' || typeof value === 'string') {
+          value = joinWithinOutputLimit(
+            renderValue(left),
+            renderValue(value),
+            maxOutputLength,
+          )
+          break
+        }
+        value = computeArithmetic(
+          '+',
+          requireNumeric(left, frame.leftSpan),
+          requireNumeric(value, frame.rightSpan),
+          frame.span,
+        )
+        break
+      }
       case 'arithmeticRight': {
         const right = requireNumeric(value, frame.rightSpan)
-        if (frame.operator === '/' && (right === 0 || right === 0n)) {
+        if (
+          (frame.operator === '/' || frame.operator === '%') &&
+          (right === 0 || right === 0n)
+        ) {
           throw new ZslDivisionByZeroError(frame.rightSpan)
         }
-        const result = evaluateArithmeticWithinLimits(
-          frame.operator,
-          frame.left,
-          right,
-        )
-        if (result === undefined || !Number.isFinite(Number(result))) {
-          throw new ZslNonFiniteArithmeticResultError(frame.span)
-        }
-        value = result
+        value = computeArithmetic(frame.operator, frame.left, right, frame.span)
         break
       }
       case 'orderingRight': {
@@ -308,6 +344,19 @@ function descendToValue(
   return node.value
 }
 
+function computeArithmetic(
+  operator: ArithmeticOperator,
+  left: NumericValue,
+  right: NumericValue,
+  span: SourceSpan,
+): NumericValue {
+  const result = evaluateArithmeticWithinLimits(operator, left, right)
+  if (result === undefined || !Number.isFinite(Number(result))) {
+    throw new ZslNonFiniteArithmeticResultError(span)
+  }
+  return result
+}
+
 // JavaScript 엔진이 표현할 수 있는 bigint 크기를 넘으면 RangeError를 던진다.
 // 이 결과는 Number로도 유한하지 않으므로 undefined로 돌려 같은 산술 오류로 보고한다.
 function evaluateArithmeticWithinLimits(
@@ -349,6 +398,8 @@ function evaluateArithmetic(
           return integerLeft / integerRight
         }
         break
+      case '%':
+        return integerLeft % integerRight
     }
   }
   return arithmeticOperations[operator](Number(left), Number(right))
