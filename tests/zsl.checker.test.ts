@@ -4,46 +4,6 @@ import { ZslValidationError } from '../src/exception/index.js'
 import { parseExpression } from '../src/parser/index.js'
 
 describe('checkExpression', () => {
-  // 파싱할 수 있는 호출이라도 인자가 부족하면 호출 전체를 검사 오류로 표시한다.
-  it.each([
-    { name: 'GET without arguments', input: 'GET()' },
-    { name: 'GET with one argument', input: "GET('event')" },
-  ])('rejects $name after parsing', ({ input }) => {
-    const ast = parseExpression(input)
-    const check = () => checkExpression(ast)
-    expect(check).toThrow(ZslValidationError)
-    expect(check).toThrow(
-      expect.objectContaining({
-        issues: [
-          expect.objectContaining({
-            kind: 'validation',
-            span: { start: 0, end: input.length },
-          }),
-        ],
-      }),
-    )
-  })
-
-  it('reports insufficient arguments for the entire EXIST call', () => {
-    const input = "EXIST('event')"
-    const ast = parseExpression(input)
-
-    expect(() => checkExpression(ast)).toThrow(
-      expect.objectContaining({
-        code: 'INSUFFICIENT_ARGUMENTS',
-        functionName: 'EXIST',
-        minimumArguments: 2,
-        actualArguments: 1,
-        issues: [
-          expect.objectContaining({
-            kind: 'validation',
-            span: { start: 0, end: input.length },
-          }),
-        ],
-      }),
-    )
-  })
-
   it.each(['FORMAT_NUM()', 'FORMAT_NUM(1)', "FORMAT_NUM(1, '0', '0')"])(
     'reports an arity error for the entire %s call',
     (call) => {
@@ -97,17 +57,37 @@ describe('checkExpression', () => {
   // 검사기는 단락 평가나 삼항 분기가 건너뛸 호출도 확인한다.
   // 여러 오류가 있으면 원문에서 먼저 시작하는 호출의 범위를 보고한다.
   it.each([
-    { input: 'true || GET()', first: 'GET()' },
-    { input: 'false && GET()', first: 'GET()' },
-    { input: '1 ?? GET()', first: 'GET()' },
-    { input: 'true ? 1 : GET()', first: 'GET()' },
-    { input: 'false ? GET() : 1', first: 'GET()' },
-    { input: 'GET() + EXIST()', first: 'GET()' },
-    { input: 'GET() ? EXIST() : 1', first: 'GET()' },
-    { input: 'true ? GET() : EXIST()', first: 'GET()' },
-    { input: 'GET(EXIST(), GET())', first: 'EXIST()' },
-    { input: 'GET(EXIST())', first: 'GET(EXIST())' },
-    { input: "GET('event') + EXIST()", first: "GET('event')" },
+    { input: 'true || FORMAT_NUM()', first: 'FORMAT_NUM()' },
+    { input: 'false && FORMAT_NUM()', first: 'FORMAT_NUM()' },
+    { input: '1 ?? FORMAT_NUM()', first: 'FORMAT_NUM()' },
+    { input: 'true ? 1 : FORMAT_NUM()', first: 'FORMAT_NUM()' },
+    { input: 'false ? FORMAT_NUM() : 1', first: 'FORMAT_NUM()' },
+    { input: 'FORMAT_NUM() + FORMAT_DATE()', first: 'FORMAT_NUM()' },
+    { input: 'FORMAT_NUM() ? FORMAT_DATE() : 1', first: 'FORMAT_NUM()' },
+    { input: 'true ? FORMAT_NUM() : FORMAT_DATE()', first: 'FORMAT_NUM()' },
+    {
+      input: 'FORMAT_NUM(FORMAT_DATE(), FORMAT_NUM())',
+      first: 'FORMAT_DATE()',
+    },
+    {
+      input: 'FORMAT_NUM(FORMAT_DATE())',
+      first: 'FORMAT_NUM(FORMAT_DATE())',
+    },
+    {
+      input: "FORMAT_NUM('event') + FORMAT_DATE()",
+      first: "FORMAT_NUM('event')",
+    },
+    { input: 'event::(FORMAT_NUM())', first: 'FORMAT_NUM()' },
+    {
+      input: 'event::(FORMAT_NUM())::(FORMAT_DATE())',
+      first: 'FORMAT_NUM()',
+    },
+    { input: 'event::(a::(FORMAT_DATE()))', first: 'FORMAT_DATE()' },
+    { input: 'EXIST(event::(FORMAT_NUM()))', first: 'FORMAT_NUM()' },
+    {
+      input: 'false && EXIST(event::(FORMAT_NUM()))',
+      first: 'FORMAT_NUM()',
+    },
   ])('checks calls in source order in $input', ({ input, first }) => {
     const ast = parseExpression(input)
     const start = input.indexOf(first)
@@ -127,9 +107,9 @@ describe('checkExpression', () => {
 
   // 안쪽 호출이 바깥 호출의 인자인 구조를 20,000단계 중첩한다.
   // 함수 이름과 인자 수가 유효하면 이 깊이에서도 검사를 마칠 수 있어야 한다.
-  it('checks 20,000 nested GET calls', () => {
+  it('checks 20,000 nested FORMAT_NUM calls', () => {
     const depth = 20_000
-    const input = `${"GET('event', ".repeat(depth)}'key'${')'.repeat(depth)}`
+    const input = `${'FORMAT_NUM('.repeat(depth)}1${", '0')".repeat(depth)}`
 
     expect(() => checkExpression(parseExpression(input))).not.toThrow()
   })

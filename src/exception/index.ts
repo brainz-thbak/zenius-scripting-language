@@ -6,6 +6,8 @@ export {
 export {
   ZslConsecutiveUnaryOperatorError,
   ZslExpectedArgumentDelimiterError,
+  ZslExpectedPathArgumentError,
+  ZslExpectedPathSegmentError,
   ZslInvalidStringCharacterError,
   ZslMissingCallOpeningParenError,
   ZslMissingConditionalColonError,
@@ -25,7 +27,6 @@ export type { ZslIssue } from './types.js'
 export { ZslUnsupportedExpressionNodeError } from './unsupported-expression-node-error.js'
 export {
   ZslDivisionByZeroError,
-  ZslInsufficientArgumentsError,
   ZslInvalidArgumentCountError,
   ZslInvalidArgumentTypeError,
   ZslInvalidArithmeticOperandTypeError,
@@ -33,9 +34,10 @@ export {
   ZslInvalidConditionTypeError,
   ZslInvalidDateFormatError,
   ZslInvalidDateValueError,
-  ZslInvalidFunctionResultError,
   ZslInvalidLogicalOperandTypeError,
   ZslInvalidNumberFormatError,
+  ZslInvalidPathKeyTypeError,
+  ZslInvalidPathResultError,
   ZslInvalidTimeZoneError,
   ZslNonFiniteArithmeticResultError,
   ZslUnformattableNumberError,

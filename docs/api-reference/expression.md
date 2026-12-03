@@ -22,9 +22,7 @@ import type { Expression } from '@zenius/zsl'
 ```ts
 import { ZSL, type Expression } from '@zenius/zsl'
 
-const greeting: Expression = new ZSL().compile(
-  "안녕하세요, ${GET('user', 'name')}님.",
-)
+const greeting: Expression = new ZSL().compile('안녕하세요, ${user::name}님.')
 
 greeting.evaluate({ user: { name: '민지' } }) // '안녕하세요, 민지님.'
 greeting.evaluate({ user: { name: '준호' } }) // '안녕하세요, 준호님.'

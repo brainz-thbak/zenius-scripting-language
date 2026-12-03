@@ -17,38 +17,6 @@ export class ZslValidationError extends ZslError<ZslIssue<'validation'>> {
   }
 }
 
-export class ZslInsufficientArgumentsError extends ZslValidationError {
-  override readonly name = 'ZslInsufficientArgumentsError'
-  override readonly code = 'INSUFFICIENT_ARGUMENTS'
-  readonly functionName: string
-  readonly minimumArguments: number
-  readonly actualArguments: number
-
-  constructor(
-    {
-      functionName,
-      minimumArguments,
-      actualArguments,
-    }: {
-      functionName: string
-      minimumArguments: number
-      actualArguments: number
-    },
-    span: SourceSpan,
-  ) {
-    super([
-      {
-        kind: 'validation',
-        message: `'${functionName}' 함수에는 인자가 최소 ${minimumArguments}개 필요합니다.`,
-        span,
-      },
-    ])
-    this.functionName = functionName
-    this.minimumArguments = minimumArguments
-    this.actualArguments = actualArguments
-  }
-}
-
 export class ZslInvalidArgumentCountError extends ZslValidationError {
   override readonly name = 'ZslInvalidArgumentCountError'
   override readonly code = 'INVALID_ARGUMENT_COUNT'
@@ -186,18 +154,31 @@ export class ZslInvalidArgumentTypeError extends ZslValidationError {
   }
 }
 
-export class ZslInvalidFunctionResultError extends ZslValidationError {
-  override readonly name = 'ZslInvalidFunctionResultError'
-  override readonly code = 'INVALID_FUNCTION_RESULT'
+export class ZslInvalidPathKeyTypeError extends ZslValidationError {
+  override readonly name = 'ZslInvalidPathKeyTypeError'
+  override readonly code = 'INVALID_PATH_KEY_TYPE'
 
-  constructor(
-    readonly functionName: string,
-    span: SourceSpan,
-  ) {
+  constructor(span: SourceSpan) {
     super([
       {
         kind: 'validation',
-        message: `'${functionName}' 함수의 반환값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.`,
+        message: '경로의 계산 구간은 문자열로 평가되어야 합니다.',
+        span,
+      },
+    ])
+  }
+}
+
+export class ZslInvalidPathResultError extends ZslValidationError {
+  override readonly name = 'ZslInvalidPathResultError'
+  override readonly code = 'INVALID_PATH_RESULT'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message:
+          '경로의 값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.',
         span,
       },
     ])

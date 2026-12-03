@@ -1,12 +1,16 @@
 import type {
   BinaryOperator,
   ExpressionAst,
+  PathAst,
+  PathSegmentAst,
   SourceSpan,
   UnaryOperator,
 } from '../ast/index.js'
 import {
   ZslConsecutiveUnaryOperatorError,
   ZslExpectedArgumentDelimiterError,
+  ZslExpectedPathArgumentError,
+  ZslExpectedPathSegmentError,
   ZslMissingCallOpeningParenError,
   ZslMissingConditionalColonError,
   ZslMissingGroupClosingParenError,
@@ -25,9 +29,22 @@ interface PendingCall {
   readonly args: ExpressionAst[]
 }
 
+// EXIST는 등록 함수가 아니다. 인자를 평가하지 않고 경로 하나를 받는 전용 구문이다.
+const existKeyword = 'EXIST'
+
+interface PendingPath {
+  readonly start: number
+  readonly segments: PathSegmentAst[]
+}
+
 type PendingExpression =
   | { readonly kind: 'group'; readonly start: number }
   | PendingCall
+  | {
+      readonly kind: 'pathKey'
+      readonly path: PendingPath
+      readonly start: number
+    }
   | {
       readonly kind: 'unary'
       readonly operator: UnaryOperator
@@ -56,10 +73,41 @@ export function parseExpression(
   let offset = start
   let expression: ExpressionAst | undefined
 
+  const peekToken = () => readToken(source, offset, end)
   const readNextToken = () => {
-    const token = readToken(source, offset, end)
+    const token = peekToken()
     offset = token.span.end
     return token
+  }
+
+  // 경로를 이어 읽는다. 계산 구간을 만나면 그 표현식을 읽도록 pathKey를 쌓고 undefined를 돌려준다.
+  const continuePath = (path: PendingPath): PathAst | undefined => {
+    while (peekToken().kind === 'pathSeparator') {
+      const separator = readNextToken()
+      if (separator.span.start !== path.segments.at(-1)?.span.end) {
+        throw new ZslExpectedPathSegmentError(separator.span)
+      }
+      const token = readNextToken()
+      if (token.kind === 'eof' || token.span.start !== separator.span.end) {
+        throw new ZslExpectedPathSegmentError(separator.span)
+      }
+      const segment = toNameSegment(token)
+      if (segment !== undefined) {
+        path.segments.push(segment)
+        continue
+      }
+      if (token.kind === 'leftParen') {
+        pending.push({ kind: 'pathKey', path, start: token.span.start })
+        return undefined
+      }
+      throw new ZslExpectedPathSegmentError(token.span)
+    }
+    const last = path.segments[path.segments.length - 1]
+    return {
+      kind: 'path',
+      segments: path.segments,
+      span: { start: path.start, end: last.span.end },
+    }
   }
 
   while (true) {
@@ -70,11 +118,21 @@ export function parseExpression(
           pending.push({ kind: 'group', start: token.span.start })
           continue
         case 'identifier': {
+          if (peekToken().kind === 'pathSeparator') {
+            expression = continuePath({
+              start: token.span.start,
+              segments: [{ kind: 'name', name: token.name, span: token.span }],
+            })
+            continue
+          }
           const open = readNextToken()
           if (open.kind !== 'leftParen') {
             throw new ZslMissingCallOpeningParenError(token.span)
           }
-          if (!builtinFunctions.has(token.name)) {
+          if (
+            token.name !== existKeyword &&
+            !builtinFunctions.has(token.name)
+          ) {
             throw new ZslUnknownFunctionError(token.name, token.span)
           }
           pending.push({
@@ -85,9 +143,18 @@ export function parseExpression(
           })
           continue
         }
-        case 'literal':
+        case 'literal': {
+          const segment = toNameSegment(token)
+          if (segment !== undefined && peekToken().kind === 'pathSeparator') {
+            expression = continuePath({
+              start: token.span.start,
+              segments: [segment],
+            })
+            continue
+          }
           expression = { kind: 'literal', value: token.value, span: token.span }
           continue
+        }
         case 'operator':
           if (token.operator !== '-') {
             throw new ZslMissingOperandError(token.span)
@@ -140,16 +207,29 @@ export function parseExpression(
         continue
       }
       pending.pop()
-      expression = {
-        kind: 'call',
-        name: frame.name,
-        args: frame.args,
-        span: { start: frame.start, end: token.span.end },
-      }
+      const span = { start: frame.start, end: token.span.end }
+      expression =
+        frame.name === existKeyword
+          ? toExist(frame.args, span)
+          : { kind: 'call', name: frame.name, args: frame.args, span }
       continue
     }
     if (expression === undefined) {
       throw new ZslMissingOperandError(token.span)
+    }
+
+    if (frame?.kind === 'pathKey') {
+      if (token.kind !== 'rightParen') {
+        throw new ZslMissingGroupClosingParenError(token.span)
+      }
+      pending.pop()
+      frame.path.segments.push({
+        kind: 'computed',
+        expression,
+        span: { start: frame.start, end: token.span.end },
+      })
+      expression = continuePath(frame.path)
+      continue
     }
 
     if (frame?.kind === 'group') {
@@ -181,6 +261,39 @@ export function parseExpression(
     }
     throw new ZslTrailingTokenError(token.span)
   }
+}
+
+// 경로 구간 자리의 true, false, null은 같은 이름의 키다.
+function toNameSegment(token: Token): PathSegmentAst | undefined {
+  if (token.kind === 'identifier') {
+    return { kind: 'name', name: token.name, span: token.span }
+  }
+  if (
+    token.kind === 'literal' &&
+    typeof token.value !== 'number' &&
+    typeof token.value !== 'bigint'
+  ) {
+    return { kind: 'name', name: String(token.value), span: token.span }
+  }
+  return undefined
+}
+
+function toExist(
+  args: readonly ExpressionAst[],
+  span: SourceSpan,
+): ExpressionAst {
+  const [path, extra] = args
+  if (path === undefined) {
+    throw new ZslExpectedPathArgumentError(span)
+  }
+  // 괄호로 감싼 경로는 범위가 첫 구간보다 앞에서 시작한다.
+  if (path.kind !== 'path' || path.span.start !== path.segments[0].span.start) {
+    throw new ZslExpectedPathArgumentError(path.span)
+  }
+  if (extra !== undefined) {
+    throw new ZslExpectedPathArgumentError(extra.span)
+  }
+  return { kind: 'exist', path, span }
 }
 
 function reduceOperators(

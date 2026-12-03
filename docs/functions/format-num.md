@@ -13,7 +13,7 @@ FORMAT_NUM(number, pattern)
 | `number`  | 유한한 `number` 또는 `bigint`. |
 | `pattern` | 숫자 서식을 담은 문자열.       |
 
-인자는 정확히 두 개다. 각 인자에는 `GET` 호출을 포함한 표현식을 쓸 수 있다. 평가기가 두 번째 인자의 문자열 값을 읽어 서식을 해석한다.
+인자는 정확히 두 개다. 각 인자에는 경로를 포함한 표현식을 쓸 수 있다. 평가기가 두 번째 인자의 문자열 값을 읽어 서식을 해석한다.
 
 ## 서식
 
@@ -52,7 +52,7 @@ import { ZSL } from '@zenius/zsl'
 
 const zsl = new ZSL()
 const message = zsl.compile(
-  "탐지 건수 ${FORMAT_NUM(GET('alert', 'count') ?? 0, '#,##0')}건",
+  "탐지 건수 ${FORMAT_NUM(alert::count ?? 0, '#,##0')}건",
 )
 
 message.evaluate({ alert: { count: 12345 } }) // '탐지 건수 12,345건'

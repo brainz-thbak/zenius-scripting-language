@@ -6,14 +6,18 @@ import type {
   LiteralValue,
   NumericValue,
   OrderingOperator,
+  PathAst,
   SourceSpan,
 } from '../ast/index.js'
+import { readOwnValue, toLookupResult } from '../context/lookup.js'
 import {
   ZslDivisionByZeroError,
   ZslInvalidArithmeticOperandTypeError,
   ZslInvalidComparisonOperandTypeError,
   ZslInvalidConditionTypeError,
   ZslInvalidLogicalOperandTypeError,
+  ZslInvalidPathKeyTypeError,
+  ZslInvalidPathResultError,
   ZslNonFiniteArithmeticResultError,
   type ZslValidationError,
 } from '../exception/index.js'
@@ -40,6 +44,13 @@ const orderingOperations: Readonly<
   '<=': (left, right) => left <= right,
   '>': (left, right) => left > right,
   '>=': (left, right) => left >= right,
+}
+
+interface PathWalk {
+  readonly path: PathAst
+  readonly exist: boolean
+  index: number
+  target: unknown
 }
 
 type PendingOperation =
@@ -78,6 +89,7 @@ type PendingOperation =
       readonly args: EvaluatedArgument[]
       argumentSpan: SourceSpan
     }
+  | { readonly kind: 'pathKey'; readonly walk: PathWalk }
 
 export function evaluateExpression(
   ast: ExpressionAst,
@@ -198,9 +210,49 @@ export function evaluateExpression(
         value = descendToValue(next, pending, context)
         break
       }
+      case 'pathKey': {
+        const { walk } = frame
+        const segment = walk.path.segments[walk.index]
+        if (typeof value !== 'string') {
+          throw new ZslInvalidPathKeyTypeError(segment.span)
+        }
+        walk.target = readOwnValue(walk.target, value)
+        walk.index++
+        const next = continuePath(walk, pending)
+        value =
+          next.kind === 'value'
+            ? next.value
+            : descendToValue(next.expression, pending, context)
+        break
+      }
     }
   }
   return value
+}
+
+type PathStep =
+  | { readonly kind: 'value'; readonly value: LiteralValue }
+  | { readonly kind: 'key'; readonly expression: ExpressionAst }
+
+// 구간을 앞에서부터 조회한다. 계산 구간을 만나면 pathKey를 쌓고 그 표현식을 돌려준다.
+function continuePath(walk: PathWalk, pending: PendingOperation[]): PathStep {
+  const { segments } = walk.path
+  for (; walk.index < segments.length; walk.index++) {
+    const segment = segments[walk.index]
+    if (segment.kind === 'computed') {
+      pending.push({ kind: 'pathKey', walk })
+      return { kind: 'key', expression: segment.expression }
+    }
+    walk.target = readOwnValue(walk.target, segment.name)
+  }
+  if (walk.exist) {
+    return { kind: 'value', value: walk.target !== undefined }
+  }
+  const value = toLookupResult(walk.target)
+  if (value === undefined) {
+    throw new ZslInvalidPathResultError(walk.path.span)
+  }
+  return { kind: 'value', value }
 }
 
 function descendToValue(
@@ -236,6 +288,19 @@ function descendToValue(
           argumentSpan: first.span,
         })
         node = first
+        break
+      }
+      case 'path':
+      case 'exist': {
+        const path = node.kind === 'path' ? node : node.path
+        const next = continuePath(
+          { path, exist: node.kind === 'exist', index: 0, target: context },
+          pending,
+        )
+        if (next.kind === 'value') {
+          return next.value
+        }
+        node = next.expression
         break
       }
     }

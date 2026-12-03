@@ -17,8 +17,7 @@ import {
 const zsl = new ZSL()
 
 describe('FORMAT_NUM runtime formatting and errors', () => {
-  const source =
-    "🌐 ${FORMAT_NUM(GET('stats', 'value'), GET('stats', 'pattern'))}"
+  const source = '🌐 ${FORMAT_NUM(stats::value, stats::pattern)}'
   const expression = zsl.compile(source)
 
   it('evaluates the current number and pattern from context', () => {
@@ -98,7 +97,7 @@ describe('FORMAT_NUM runtime formatting and errors', () => {
   ] as const)(
     'exposes %s with the dynamic argument span',
     (ErrorClass, code, value, pattern, argument) => {
-      const argumentSource = `GET('stats', '${argument}')`
+      const argumentSource = `stats::${argument}`
       const start = source.indexOf(argumentSource)
       assert.throws(
         () => expression.evaluate({ stats: { value, pattern } }),
@@ -151,7 +150,7 @@ describe('FORMAT_NUM runtime formatting and errors', () => {
 describe('FORMAT_NUM numeric formatting regressions', () => {
   function formatNumber(value: number, pattern: string): string {
     return zsl
-      .compile("${FORMAT_NUM(GET('stats', 'value'), GET('stats', 'pattern'))}")
+      .compile('${FORMAT_NUM(stats::value, stats::pattern)}')
       .evaluate({ stats: { value, pattern } })
   }
 
@@ -215,7 +214,7 @@ describe('ZSL compile input and length limits', () => {
   })
 
   it('enforces the default output limit at the evaluated text boundary', () => {
-    const expression = zsl.compile("${GET('event', 'value')}")
+    const expression = zsl.compile('${event::value}')
     const value = 'x'.repeat(65_536)
 
     expect(expression.evaluate({ event: { value } })).toBe(value)
@@ -242,7 +241,7 @@ describe('ZSL compile input and length limits', () => {
     expect(largerOutput.maxOutputLength).toBe(65_537)
 
     const value = 'x'.repeat(65_537)
-    const expression = largerOutput.compile("${GET('event', 'value')}")
+    const expression = largerOutput.compile('${event::value}')
     expect(expression.evaluate({ event: { value } })).toBe(value)
   })
 
@@ -325,7 +324,7 @@ describe('ZSL compile input and length limits', () => {
 
   it('checks the combined output length in UTF-16 code units on each evaluation', () => {
     const expression = new ZSL({ maxOutputLength: 3 }).compile(
-      "😀${GET('event', 'value')}",
+      '😀${event::value}',
     )
 
     expect(() => expression.evaluate({ event: { value: 42 } })).toThrow(
@@ -472,7 +471,7 @@ describe('ZSL templates', () => {
     { source: '${0.0000000123456789}', expected: '0.0000000123456789' },
     { source: '${1 / 10000000}', expected: '0.0000001' },
     {
-      source: "${GET('event', 'value')}",
+      source: '${event::value}',
       context: { event: { value: 0.0000001 } },
       expected: '0.0000001',
     },
@@ -497,9 +496,9 @@ describe('ZSL templates', () => {
   it.each([{ context: undefined }, { context: {} }])(
     'evaluates with context $context',
     ({ context }) => {
-      expect(
-        zsl.compile("${GET('event', 'id') ?? 'none'}").evaluate(context),
-      ).toBe('none')
+      expect(zsl.compile("${event::id ?? 'none'}").evaluate(context)).toBe(
+        'none',
+      )
     },
   )
 
@@ -509,7 +508,7 @@ describe('ZSL templates', () => {
     { context: 1 },
     { context: 'a' },
   ])('rejects context $context with a TypeError', ({ context }) => {
-    const expression = zsl.compile("${GET('event', 'id') ?? 'none'}")
+    const expression = zsl.compile("${event::id ?? 'none'}")
     expect(() =>
       Reflect.apply(expression.evaluate, expression, [context]),
     ).toThrow(TypeError)
@@ -518,7 +517,7 @@ describe('ZSL templates', () => {
   it('renders a context bigint as a decimal integer', () => {
     expect(
       zsl
-        .compile("${GET('event', 'id')}")
+        .compile('${event::id}')
         .evaluate({ event: { id: 9007199254740993n } }),
     ).toBe('9007199254740993')
   })
@@ -551,8 +550,8 @@ describe('ZSL templates', () => {
     ])
   })
 
-  it('round-trips the smallest positive number from GET', () => {
-    const expression = zsl.compile("${GET('event', 'value')}")
+  it('round-trips the smallest positive number from a path', () => {
+    const expression = zsl.compile('${event::value}')
     const result = expression.evaluate({ event: { value: Number.MIN_VALUE } })
     const expected = `0.${'0'.repeat(323)}5`
 
@@ -576,7 +575,7 @@ describe('ZSL templates', () => {
   // 평가할 때마다 전달한 이벤트 값을 읽으며, 컨텍스트가 없을 때는 null을 문자열로 표시한다.
   it('evaluates the same template with each supplied context', () => {
     const expression = zsl.compile(
-      "${GET('event', 'name')}의 위험도는 ${GET('event', 'severity')}입니다.",
+      '${event::name}의 위험도는 ${event::severity}입니다.',
     )
 
     expect(
@@ -589,7 +588,7 @@ describe('ZSL templates', () => {
   })
 
   it('looks up a canonically equivalent Unicode property name', () => {
-    const expression = zsl.compile("${GET('event', '가')}")
+    const expression = zsl.compile("${event::'가'}")
     const decomposedKey = '가'.normalize('NFD')
 
     expect(expression.evaluate({ event: { [decomposedKey]: '완료' } })).toBe(
@@ -598,9 +597,7 @@ describe('ZSL templates', () => {
   })
 
   it('selects a template branch by comparing the event severity', () => {
-    const expression = zsl.compile(
-      "${GET('event', 'severity') >= 5 ? '주의' : '정상'}",
-    )
+    const expression = zsl.compile("${event::severity >= 5 ? '주의' : '정상'}")
 
     expect(expression.evaluate({ event: { severity: 6 } })).toBe('주의')
     expect(expression.evaluate({ event: { severity: 5 } })).toBe('주의')
@@ -609,7 +606,7 @@ describe('ZSL templates', () => {
 
   it('selects the false branch of an EXIST condition with an empty context', () => {
     const expression = zsl.compile(
-      "${EXIST('event', 'severity') ? '있음' : '없음'}",
+      "${EXIST(event::severity) ? '있음' : '없음'}",
     )
 
     expect(expression.evaluate({})).toBe('없음')
@@ -617,7 +614,7 @@ describe('ZSL templates', () => {
 
   it('formats an alert count and its fallback with FORMAT_NUM', () => {
     const expression = zsl.compile(
-      "탐지 건수 ${FORMAT_NUM(GET('alert', 'count') ?? 0, '#,##0')}건",
+      "탐지 건수 ${FORMAT_NUM(alert::count ?? 0, '#,##0')}건",
     )
 
     expect(expression.evaluate({ alert: { count: 12345 } })).toBe(
@@ -628,7 +625,7 @@ describe('ZSL templates', () => {
 
   it('formats the event time and displays its fallback with FORMAT_DATE', () => {
     const expression = zsl.compile(
-      "발생 시각 ${GET('event', 'occurredAt') == null ? '미확인' : FORMAT_DATE(GET('event', 'occurredAt'), 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+      "발생 시각 ${event::occurredAt == null ? '미확인' : FORMAT_DATE(event::occurredAt, 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
     )
 
     expect(
@@ -638,7 +635,7 @@ describe('ZSL templates', () => {
   })
 
   it('reports the invalid FORMAT_DATE time zone at the template argument span', () => {
-    const argument = "GET('event', 'timeZone')"
+    const argument = 'event::timeZone'
     const input = `🌐 발생 시각 \${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd', ${argument})}`
     const expression = zsl.compile(input)
     const start = input.indexOf(argument)
@@ -662,14 +659,14 @@ describe('ZSL templates', () => {
   })
 
   it('reports the missing comparison value at its template source span', () => {
-    const expression = zsl.compile("🌐 ${1}\n${GET('event', 'severity') >= 5}")
+    const expression = zsl.compile('🌐 ${1}\n${event::severity >= 5}')
 
     assert.throws(
       () => expression.evaluate(),
       (error) => {
         expect(error).toBeInstanceOf(ZslValidationError)
         expect(error).toMatchObject({
-          issues: [{ kind: 'validation', span: { start: 10, end: 34 } }],
+          issues: [{ kind: 'validation', span: { start: 10, end: 25 } }],
         })
         return true
       },
@@ -727,9 +724,9 @@ describe('ZSL templates', () => {
       span: { start: 21, end: 25 },
     },
     {
-      source: '🌐 ${1}\n${true ? 4 : GET()}',
+      source: '🌐 ${1}\n${true ? 4 : FORMAT_NUM()}',
       kind: 'validation',
-      span: { start: 21, end: 26 },
+      span: { start: 21, end: 33 },
     },
   ])('reports a $kind issue for "$source"', ({ source, kind, span }) => {
     const compile = () => zsl.compile(source)
@@ -831,19 +828,19 @@ describe('ZSL templates', () => {
       { name: 'group closing parenthesis', before: '(1', base: ')', after: '' },
       {
         name: 'call opening parenthesis',
-        before: 'GET',
+        before: 'FORMAT_NUM',
         base: '(',
         after: '"x")',
       },
       {
         name: 'call closing parenthesis',
-        before: 'GET("x"',
+        before: 'FORMAT_NUM("x"',
         base: ')',
         after: '',
       },
       {
         name: 'argument separator',
-        before: 'GET("x"',
+        before: 'FORMAT_NUM("x"',
         base: ',',
         after: '"y")',
       },
@@ -1009,7 +1006,7 @@ describe('ZSL templates', () => {
   // 컨텍스트가 0을 제공하면 제수에 해당하는 표현식 범위를 템플릿 전체 기준으로 보고한다.
   // 같은 컴파일 결과를 유효한 컨텍스트로 다시 평가하면 정상 출력이 나온다.
   it('reports an absolute runtime issue and can still evaluate with another context', () => {
-    const source = "🌐 ${1}\n${8 / GET('event', 'severity')}"
+    const source = '🌐 ${1}\n${8 / event::severity}'
     const expression = zsl.compile(source)
 
     const evaluate = () => expression.evaluate({ event: { severity: 0 } })
@@ -1019,7 +1016,7 @@ describe('ZSL templates', () => {
         issues: [
           expect.objectContaining({
             kind: 'validation',
-            span: { start: 14, end: 38 },
+            span: { start: 14, end: 29 },
           }),
         ],
       }),
@@ -1048,7 +1045,7 @@ describe('ZSL templates', () => {
   // AST 스냅샷에서 중첩 호출의 인자 값과 그 소스 범위를 수정한다.
   // 원본의 평가 결과와 다시 얻은 스냅샷에는 원래 값과 범위가 유지된다.
   it('isolates nested snapshot nodes and source ranges from evaluation', () => {
-    const source = "${true ? GET('event', 'severity') + 1 : 0}"
+    const source = "${true ? FORMAT_NUM(6 + 1, '0') : 0}"
     const expression = zsl.compile(source)
     const expected = zsl.compile(source).getAstSnapshot()
     const [part] = expression.getAstSnapshot()
@@ -1057,17 +1054,49 @@ describe('ZSL templates', () => {
       'Expected a conditional expression',
     )
     const branch = part.expression.whenTrue
+    assert(branch.kind === 'call', 'Expected a function call in the branch')
+    const pattern = branch.args[1]
+    assert(pattern?.kind === 'literal', 'Expected a literal pattern')
+
+    Reflect.set(pattern, 'value', '0.00')
+    Reflect.set(pattern.span, 'start', 0)
+
+    expect(expression.evaluate()).toBe('7')
+    expect(expression.getAstSnapshot()).toEqual(expected)
+  })
+
+  // 스냅샷의 exist 경로 이름과 계산 구간 안의 경로 이름을 수정해도
+  // 원본 평가와 다시 얻은 스냅샷은 바뀌지 않는다.
+  it('isolates path segments and exist paths from evaluation', () => {
+    const source = '${EXIST(event::severity) ? event::(keys::name) : 0}'
+    const expression = zsl.compile(source)
+    const expected = zsl.compile(source).getAstSnapshot()
+    const [part] = expression.getAstSnapshot()
     assert(
-      branch.kind === 'binary' && branch.left.kind === 'call',
-      'Expected a function call inside the true branch',
+      part?.kind === 'expression' && part.expression.kind === 'conditional',
+      'Expected a conditional expression',
     )
-    const key = branch.left.args[1]
-    assert(key?.kind === 'literal', 'Expected a literal property name')
+    const { condition, whenTrue } = part.expression
+    assert(condition.kind === 'exist', 'Expected an exist condition')
+    assert(whenTrue.kind === 'path', 'Expected a path in the true branch')
+    const existName = condition.path.segments[1]
+    const computed = whenTrue.segments[1]
+    assert(existName?.kind === 'name', 'Expected a named exist segment')
+    assert(computed?.kind === 'computed', 'Expected a computed segment')
+    assert(computed.expression.kind === 'path', 'Expected a nested path')
+    const nestedName = computed.expression.segments[1]
+    assert(nestedName?.kind === 'name', 'Expected a named nested segment')
 
-    Reflect.set(key, 'value', 'missing')
-    Reflect.set(key.span, 'start', 0)
+    expect(Reflect.set(existName, 'name', 'missing')).toBe(true)
+    expect(Reflect.set(nestedName, 'name', 'missing')).toBe(true)
+    expect(Reflect.set(nestedName.span, 'start', 0)).toBe(true)
 
-    expect(expression.evaluate({ event: { severity: 6 } })).toBe('7')
+    expect(
+      expression.evaluate({
+        event: { severity: 6 },
+        keys: { name: 'severity' },
+      }),
+    ).toBe('6')
     expect(expression.getAstSnapshot()).toEqual(expected)
   })
 

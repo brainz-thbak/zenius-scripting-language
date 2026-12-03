@@ -148,28 +148,28 @@ describe('parseExpression', () => {
   // 외부 호출의 인자에 이모지 문자열과 인자 없는 내부 호출을 넣는다.
   // 각 인자와 호출은 원문의 자기 범위를 가지며, 내부 호출의 인자 배열은 비어 있다.
   it('parses nested calls and an empty argument list with UTF-16 spans', () => {
-    expect(parseExpression(" GET ('😀', EXIST()) ")).toEqual({
+    expect(parseExpression(" FORMAT_NUM ('😀', FORMAT_DATE()) ")).toEqual({
       kind: 'call',
-      name: 'GET',
+      name: 'FORMAT_NUM',
       args: [
-        { kind: 'literal', value: '😀', span: { start: 6, end: 10 } },
+        { kind: 'literal', value: '😀', span: { start: 13, end: 17 } },
         {
           kind: 'call',
-          name: 'EXIST',
+          name: 'FORMAT_DATE',
           args: [],
-          span: { start: 12, end: 19 },
+          span: { start: 19, end: 32 },
         },
       ],
-      span: { start: 1, end: 20 },
+      span: { start: 1, end: 33 },
     })
   })
 
   it('groups binary operators and nested conditionals within a call argument', () => {
     expect(
-      parseExpression('GET(1 + 2 * 3 ? EXIST() : 4 ? 5 : 6, 7)'),
+      parseExpression('FORMAT_NUM(1 + 2 * 3 ? FORMAT_DATE() : 4 ? 5 : 6, 7)'),
     ).toMatchObject({
       kind: 'call',
-      name: 'GET',
+      name: 'FORMAT_NUM',
       args: [
         {
           kind: 'conditional',
@@ -179,7 +179,7 @@ describe('parseExpression', () => {
             left: { kind: 'literal', value: 1 },
             right: { kind: 'binary', operator: '*' },
           },
-          whenTrue: { kind: 'call', name: 'EXIST', args: [] },
+          whenTrue: { kind: 'call', name: 'FORMAT_DATE', args: [] },
           whenFalse: {
             kind: 'conditional',
             condition: { kind: 'literal', value: 4 },
@@ -194,24 +194,24 @@ describe('parseExpression', () => {
 
   it.each([
     {
-      input: 'GET(1 + 2 3)',
+      input: 'FORMAT_NUM(1 + 2 3)',
       code: 'EXPECTED_ARGUMENT_DELIMITER',
-      span: { start: 10, end: 11 },
+      span: { start: 17, end: 18 },
     },
     {
-      input: 'GET(1 + 2,)',
+      input: 'FORMAT_NUM(1 + 2,)',
       code: 'MISSING_OPERAND',
-      span: { start: 10, end: 11 },
+      span: { start: 17, end: 18 },
     },
     {
-      input: 'GET(1 + 2 ? 3, 4)',
+      input: 'FORMAT_NUM(1 + 2 ? 3, 4)',
       code: 'MISSING_CONDITIONAL_COLON',
-      span: { start: 13, end: 14 },
+      span: { start: 20, end: 21 },
     },
     {
-      input: 'GET((1 + 2, 3), 4)',
+      input: 'FORMAT_NUM((1 + 2, 3), 4)',
       code: 'MISSING_GROUP_CLOSING_PAREN',
-      span: { start: 10, end: 11 },
+      span: { start: 17, end: 18 },
     },
   ])('reports $code for $input', ({ input, code, span }) => {
     expect(() => parseExpression(input)).toThrow(
@@ -232,7 +232,8 @@ describe('parseExpression', () => {
     { name: 'fetch', input: 'fetch("/")' },
     { name: 'XMLHttpRequest', input: 'XMLHttpRequest()' },
     { name: 'dayjs', input: 'dayjs()' },
-    { name: 'missing', input: "GET('😀', missing())" },
+    { name: 'missing', input: "FORMAT_NUM('😀', missing())" },
+    { name: 'GET', input: "GET('event', 'severity')" },
     { name: 'missing', input: 'true || missing()' },
   ])(
     'rejects an unregistered call in $input while parsing',
@@ -478,6 +479,121 @@ describe('parseExpression', () => {
     })
   })
 
+  // 이름, 문자열, null, 계산 구간을 하나의 path 노드에 차례로 담는다.
+  // 문자열과 null 구간은 키 이름을 담고, 계산 구간의 범위는 괄호를 포함한다.
+  it('parses every path segment kind into one path node', () => {
+    expect(
+      parseExpression("event::severity::'source ip'::null::(keys::field)"),
+    ).toEqual({
+      kind: 'path',
+      segments: [
+        { kind: 'name', name: 'event', span: { start: 0, end: 5 } },
+        { kind: 'name', name: 'severity', span: { start: 7, end: 15 } },
+        { kind: 'name', name: 'source ip', span: { start: 17, end: 28 } },
+        { kind: 'name', name: 'null', span: { start: 30, end: 34 } },
+        {
+          kind: 'computed',
+          expression: {
+            kind: 'path',
+            segments: [
+              { kind: 'name', name: 'keys', span: { start: 37, end: 41 } },
+              { kind: 'name', name: 'field', span: { start: 43, end: 48 } },
+            ],
+            span: { start: 37, end: 48 },
+          },
+          span: { start: 36, end: 49 },
+        },
+      ],
+      span: { start: 0, end: 49 },
+    })
+  })
+
+  it('parses EXIST with a path as an exist node', () => {
+    expect(parseExpression('EXIST(event::severity)')).toEqual({
+      kind: 'exist',
+      path: {
+        kind: 'path',
+        segments: [
+          { kind: 'name', name: 'event', span: { start: 6, end: 11 } },
+          { kind: 'name', name: 'severity', span: { start: 13, end: 21 } },
+        ],
+        span: { start: 6, end: 21 },
+      },
+      span: { start: 0, end: 22 },
+    })
+  })
+
+  // 경로는 단항 -보다 먼저 묶이고, 렉서는 ::를 조건 연산자의 :와 구분한다.
+  it('binds a path before unary minus and next to a conditional colon', () => {
+    expect(parseExpression('-event::delta * 2')).toMatchObject({
+      kind: 'binary',
+      operator: '*',
+      left: { kind: 'unary', operand: { kind: 'path' } },
+    })
+    expect(parseExpression('true ? event::a : b::c')).toMatchObject({
+      kind: 'conditional',
+      whenTrue: { kind: 'path', span: { start: 7, end: 15 } },
+      whenFalse: { kind: 'path', span: { start: 18, end: 22 } },
+    })
+  })
+
+  it.each([
+    {
+      input: 'event::0',
+      code: 'EXPECTED_PATH_SEGMENT',
+      span: { start: 7, end: 8 },
+    },
+    {
+      input: 'event::',
+      code: 'EXPECTED_PATH_SEGMENT',
+      span: { start: 5, end: 7 },
+    },
+    {
+      input: 'event :: a',
+      code: 'EXPECTED_PATH_SEGMENT',
+      span: { start: 6, end: 8 },
+    },
+    {
+      input: 'event:: a',
+      code: 'EXPECTED_PATH_SEGMENT',
+      span: { start: 5, end: 7 },
+    },
+    {
+      input: 'event ::a',
+      code: 'EXPECTED_PATH_SEGMENT',
+      span: { start: 6, end: 8 },
+    },
+    {
+      input: "EXIST('event', 'ip')",
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 6, end: 13 },
+    },
+    {
+      input: 'EXIST()',
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 0, end: 7 },
+    },
+    {
+      input: 'EXIST(a::b, c::d)',
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 12, end: 16 },
+    },
+    {
+      input: 'EXIST((a::b))',
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 6, end: 12 },
+    },
+  ])('reports $code for path input $input', ({ input, code, span }) => {
+    const parse = () => parseExpression(input)
+    expect(parse).toThrow(ZslSyntaxError)
+    expect(parse).toThrow(
+      expect.objectContaining({
+        code,
+        issues: [expect.objectContaining({ kind: 'syntax', span })],
+      }),
+    )
+  })
+
   // 불완전한 표현식, 잘못된 구분자, ZSL 문법 범위 밖의 구문은 문법 오류가 된다.
   // 범위를 명시한 사례에서는 오류 위치의 UTF-16 오프셋도 확인한다.
   it.each<{ name: string; input: string; span?: SourceSpan }>([
@@ -559,34 +675,38 @@ describe('parseExpression', () => {
     },
     {
       name: 'missing call closing parenthesis',
-      input: "GET('😀'",
-      span: { start: 8, end: 8 },
+      input: "FORMAT_NUM('😀'",
+      span: { start: 15, end: 15 },
     },
     {
       name: 'missing argument and call closing parenthesis',
-      input: 'GET(',
-      span: { start: 4, end: 4 },
+      input: 'FORMAT_NUM(',
+      span: { start: 11, end: 11 },
     },
     {
       name: 'missing first argument',
-      input: "GET(, 'x')",
-      span: { start: 4, end: 5 },
+      input: "FORMAT_NUM(, 'x')",
+      span: { start: 11, end: 12 },
     },
     {
       name: 'missing middle argument',
-      input: "GET('😀',,'x')",
-      span: { start: 9, end: 10 },
+      input: "FORMAT_NUM('😀',,'x')",
+      span: { start: 16, end: 17 },
     },
-    { name: 'trailing comma', input: "GET('a',)", span: { start: 8, end: 9 } },
+    {
+      name: 'trailing comma',
+      input: "FORMAT_NUM('a',)",
+      span: { start: 15, end: 16 },
+    },
     {
       name: 'missing comma',
-      input: "GET('a' 'b')",
-      span: { start: 8, end: 11 },
+      input: "FORMAT_NUM('a' 'b')",
+      span: { start: 15, end: 18 },
     },
     {
       name: 'comma in a group',
-      input: "GET(('a','b'), 'c')",
-      span: { start: 8, end: 9 },
+      input: "FORMAT_NUM(('a','b'), 'c')",
+      span: { start: 15, end: 16 },
     },
     { name: 'true is reserved', input: 'true()', span: { start: 4, end: 5 } },
     { name: 'false is reserved', input: 'false()', span: { start: 5, end: 6 } },
@@ -611,12 +731,9 @@ describe('parseExpression', () => {
       input: 'event["severity"]',
       span: { start: 5, end: 6 },
     },
-    { name: 'dot access after a call', input: "GET('event', 'source').ip" },
-    {
-      name: 'bracket access after a call',
-      input: "GET('event', 'source')['ip']",
-    },
-    { name: 'calling a returned value', input: "GET('event', 'severity')()" },
+    { name: 'dot access after a path', input: 'event::source.ip' },
+    { name: 'bracket access after a path', input: "event::source['ip']" },
+    { name: 'calling a path value', input: 'event::severity()' },
     {
       name: 'bare window identifier',
       input: 'window',

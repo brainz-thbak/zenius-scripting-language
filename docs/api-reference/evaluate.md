@@ -8,9 +8,9 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 
 ## 매개변수
 
-| 이름      | 타입                                | 설명                                                                                                          |
-| --------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `context` | `Readonly<Record<string, unknown>>` | 선택 사항. `GET`과 `EXIST`가 조회할 데이터를 담은 객체. 생략하거나 `undefined`를 전달하면 빈 객체를 사용한다. |
+| 이름      | 타입                                | 설명                                                                                                                |
+| --------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `context` | `Readonly<Record<string, unknown>>` | 선택 사항. 경로 연산자와 `EXIST`가 조회할 데이터를 담은 객체. 생략하거나 `undefined`를 전달하면 빈 객체를 사용한다. |
 
 ## 반환값
 
@@ -31,7 +31,7 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 ```ts
 import { ZSL } from '@zenius/zsl'
 
-const expr = new ZSL().compile("심각도: ${GET('event', 'severity') ?? 0}")
+const expr = new ZSL().compile('심각도: ${event::severity ?? 0}')
 
 expr.evaluate({ event: { severity: 6 } }) // '심각도: 6'
 expr.evaluate({ event: { severity: 8 } }) // '심각도: 8'

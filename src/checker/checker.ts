@@ -22,6 +22,17 @@ export function checkExpression(ast: ExpressionAst): void {
           pending.push(node.args[index])
         }
         break
+      case 'path':
+        for (let index = node.segments.length - 1; index >= 0; index--) {
+          const segment = node.segments[index]
+          if (segment.kind === 'computed') {
+            pending.push(segment.expression)
+          }
+        }
+        break
+      case 'exist':
+        pending.push(node.path)
+        break
     }
   }
 }

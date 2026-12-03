@@ -20,6 +20,7 @@ export type Token = { readonly span: SourceSpan } & (
   | { readonly kind: 'operator'; readonly operator: BinaryOperator }
   | { readonly kind: 'question' }
   | { readonly kind: 'colon' }
+  | { readonly kind: 'pathSeparator' }
   | { readonly kind: 'leftParen' }
   | { readonly kind: 'rightParen' }
   | { readonly kind: 'comma' }
@@ -79,7 +80,9 @@ function readTokenAt(source: string, start: number, limit: number): Token {
     case '?':
       return { kind: 'question', span: { start, end: start + 1 } }
     case ':':
-      return { kind: 'colon', span: { start, end: start + 1 } }
+      return start + 1 < limit && source.charAt(start + 1) === ':'
+        ? { kind: 'pathSeparator', span: { start, end: start + 2 } }
+        : { kind: 'colon', span: { start, end: start + 1 } }
     case '(':
       return { kind: 'leftParen', span: { start, end: start + 1 } }
     case ')':

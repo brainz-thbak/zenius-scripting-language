@@ -7,6 +7,8 @@ export type {
   LiteralValue,
   NumericValue,
   OrderingOperator,
+  PathAst,
+  PathSegmentAst,
   SourceSpan,
   TemplateAst,
   TemplatePart,

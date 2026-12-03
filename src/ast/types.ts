@@ -53,12 +53,39 @@ export interface CallAst {
   readonly span: SourceSpan
 }
 
+export type PathSegmentAst =
+  | {
+      readonly kind: 'name'
+      readonly name: string
+      readonly span: SourceSpan
+    }
+  | {
+      readonly kind: 'computed'
+      readonly expression: ExpressionAst
+      readonly span: SourceSpan
+    }
+
+// segments[0]은 컨텍스트의 최상위 키다. 파서는 구간이 두 개 이상인 경로만 만든다.
+export interface PathAst {
+  readonly kind: 'path'
+  readonly segments: readonly PathSegmentAst[]
+  readonly span: SourceSpan
+}
+
+interface ExistAst {
+  readonly kind: 'exist'
+  readonly path: PathAst
+  readonly span: SourceSpan
+}
+
 export type ExpressionAst =
   | LiteralAst
   | UnaryAst
   | BinaryAst
   | ConditionalAst
   | CallAst
+  | PathAst
+  | ExistAst
 
 export type TemplatePart =
   | { readonly kind: 'text'; readonly value: string }

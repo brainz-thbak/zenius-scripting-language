@@ -74,10 +74,10 @@ function copyTemplateAst(ast: TemplateAst): TemplateAst {
   const pending: Mutable<ExpressionAst>[] = []
   const copies = new WeakMap<ExpressionAst, ExpressionAst>()
 
-  const copyNode = (node: ExpressionAst): ExpressionAst => {
+  const copyNode = <Node extends ExpressionAst>(node: Node): Node => {
     const existing = copies.get(node)
     if (existing !== undefined) {
-      return existing
+      return existing as Node
     }
     const copy = { ...node, span: { ...node.span } }
     copies.set(node, copy)
@@ -109,6 +109,20 @@ function copyTemplateAst(ast: TemplateAst): TemplateAst {
         break
       case 'call':
         node.args = node.args.map(copyNode)
+        break
+      case 'path':
+        node.segments = node.segments.map((segment) =>
+          segment.kind === 'name'
+            ? { ...segment, span: { ...segment.span } }
+            : {
+                ...segment,
+                expression: copyNode(segment.expression),
+                span: { ...segment.span },
+              },
+        )
+        break
+      case 'exist':
+        node.path = copyNode(node.path)
         break
       default: {
         const _unhandled: never = node

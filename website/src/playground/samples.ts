@@ -14,12 +14,12 @@ export const samples: readonly [Sample, ...Sample[]] = [
   {
     id: 'service',
     name: '서비스 알림',
-    description: 'GET과 삼항 연산으로 상태 메시지 만들기',
+    description: '경로와 삼항 연산으로 상태 메시지 만들기',
     input: {
       source: [
-        "서비스: ${GET('service', 'name')}",
-        "상태: ${GET('service', 'healthy') ? '정상' : '점검 필요'}",
-        "응답 시간: ${GET('service', 'latencyMs') ?? 0} ms",
+        '서비스: ${service::name}',
+        "상태: ${service::healthy ? '정상' : '점검 필요'}",
+        '응답 시간: ${service::latencyMs ?? 0} ms',
       ].join('\n'),
       context: JSON.stringify(
         { service: { name: 'API Gateway', healthy: false, latencyMs: 240 } },
@@ -33,7 +33,7 @@ export const samples: readonly [Sample, ...Sample[]] = [
     name: '기본값 적용',
     description: '값이 없을 때 ??로 기본값 선택하기',
     input: {
-      source: "담당자: ${GET('event', 'assignee') ?? '미지정'}",
+      source: "담당자: ${event::assignee ?? '미지정'}",
       context: JSON.stringify({ event: { assignee: null } }, null, 2),
     },
   },
@@ -43,8 +43,8 @@ export const samples: readonly [Sample, ...Sample[]] = [
     description: 'FORMAT_NUM으로 천 단위 구분과 소수 자릿수 지정하기',
     input: {
       source: [
-        "탐지 건수: ${FORMAT_NUM(GET('alert', 'count') ?? 0, '#,##0')}건",
-        "위험 점수: ${FORMAT_NUM(GET('alert', 'riskScore'), '0.00')}",
+        "탐지 건수: ${FORMAT_NUM(alert::count ?? 0, '#,##0')}건",
+        "위험 점수: ${FORMAT_NUM(alert::riskScore, '0.00')}",
       ].join('\n'),
       context: JSON.stringify(
         { alert: { count: 12345, riskScore: 12.5 } },
@@ -59,7 +59,7 @@ export const samples: readonly [Sample, ...Sample[]] = [
     description: 'FORMAT_DATE로 이벤트 시각을 서울 시간으로 표시하기',
     input: {
       source:
-        "발생 시각: ${GET('event', 'occurredAt') == null ? '미확인' : FORMAT_DATE(GET('event', 'occurredAt'), 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+        "발생 시각: ${event::occurredAt == null ? '미확인' : FORMAT_DATE(event::occurredAt, 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
       context: JSON.stringify(
         { event: { occurredAt: '2026-11-27T05:30:00Z' } },
         null,
@@ -73,8 +73,8 @@ export const samples: readonly [Sample, ...Sample[]] = [
     description: '단항 -로 감소량과 음수 소수 표시하기',
     input: {
       source: [
-        "변화량: ${-GET('metric', 'drop')}",
-        "보정 후: ${GET('metric', 'value') - -GET('metric', 'drop')}",
+        '변화량: ${-metric::drop}',
+        '보정 후: ${metric::value - -metric::drop}',
         '오차: ${-0.0000001}',
       ].join('\n'),
       context: JSON.stringify({ metric: { value: 120, drop: 15 } }, null, 2),
@@ -112,14 +112,14 @@ export const quickReference = [
     name: '부호 반전',
     description:
       '숫자의 부호를 바꿉니다. 연달아 쓰려면 -(-1)처럼 괄호로 감쌉니다.',
-    example: "${-GET('metric', 'drop')}",
+    example: '${-metric::drop}',
   },
   {
-    notation: 'GET',
+    notation: '::',
     name: '컨텍스트 조회',
     description:
-      '첫 인자는 컨텍스트의 키입니다. 이어지는 문자열은 중첩 속성의 경로입니다.',
-    example: "${GET('service', 'name')}",
+      '첫 이름은 컨텍스트의 키이고 ::로 중첩 속성을 이어 씁니다. 공백이 든 키는 따옴표로 감쌉니다.',
+    example: '${service::name}',
   },
   {
     notation: 'FORMAT_NUM',

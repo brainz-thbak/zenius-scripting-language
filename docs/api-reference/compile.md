@@ -26,7 +26,6 @@ compile(source: string): Expression
 | 원문 길이가 인스턴스의 `maxInputLength`를 넘는다.       | `ZslInputLengthLimitExceededError` |
 | 템플릿이나 표현식 문법이 잘못됐다.                      | `ZslSyntaxError` 계열              |
 | 미등록 함수를 호출했다.                                 | `ZslUnknownFunctionError`          |
-| 등록 함수 호출의 인자 수가 최솟값보다 작다.             | `ZslInsufficientArgumentsError`    |
 | 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. | `ZslInvalidArgumentCountError`     |
 
 ## 예제

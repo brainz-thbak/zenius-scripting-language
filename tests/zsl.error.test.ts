@@ -7,14 +7,16 @@ import {
   ZslDivisionByZeroError,
   ZslError,
   ZslExpectedArgumentDelimiterError,
+  ZslExpectedPathArgumentError,
+  ZslExpectedPathSegmentError,
   ZslInputLengthLimitExceededError,
-  ZslInsufficientArgumentsError,
   ZslInvalidArgumentTypeError,
   ZslInvalidArithmeticOperandTypeError,
   ZslInvalidComparisonOperandTypeError,
   ZslInvalidConditionTypeError,
-  ZslInvalidFunctionResultError,
   ZslInvalidLogicalOperandTypeError,
+  ZslInvalidPathKeyTypeError,
+  ZslInvalidPathResultError,
   ZslInvalidSourceTypeError,
   ZslInvalidStringCharacterError,
   type ZslIssue,
@@ -183,11 +185,27 @@ describe('ZSL errors', () => {
       span: { start: 0, end: 309 },
     },
     {
-      input: 'GET',
+      input: 'FORMAT_NUM',
       type: ZslMissingCallOpeningParenError,
       code: 'MISSING_CALL_OPENING_PAREN',
       message: "함수 이름 뒤에 여는 괄호 '('가 필요합니다.",
-      span: { start: 0, end: 3 },
+      span: { start: 0, end: 10 },
+    },
+    {
+      input: 'event::0',
+      type: ZslExpectedPathSegmentError,
+      code: 'EXPECTED_PATH_SEGMENT',
+      message:
+        "'::' 앞뒤에는 공백 없이 이름, 따옴표로 감싼 키 또는 괄호로 감싼 표현식이 와야 합니다.",
+      span: { start: 7, end: 8 },
+    },
+    {
+      input: "EXIST('event', 'ip')",
+      type: ZslExpectedPathArgumentError,
+      code: 'EXPECTED_PATH_ARGUMENT',
+      message:
+        "'EXIST'에는 경로 하나만 전달할 수 있습니다. EXIST(event::severity)처럼 사용하세요.",
+      span: { start: 6, end: 13 },
     },
     {
       input: 'unknown@',
@@ -218,11 +236,11 @@ describe('ZSL errors', () => {
       span: { start: 2, end: 2 },
     },
     {
-      input: "GET('event' 'severity')",
+      input: "FORMAT_NUM(1 '0')",
       type: ZslExpectedArgumentDelimiterError,
       code: 'EXPECTED_ARGUMENT_DELIMITER',
       message: "인자 뒤에 쉼표 ',' 또는 닫는 괄호 ')'가 필요합니다.",
-      span: { start: 12, end: 22 },
+      span: { start: 13, end: 16 },
     },
     {
       input: 'true ? 1',
@@ -239,11 +257,11 @@ describe('ZSL errors', () => {
       span: { start: 2, end: 3 },
     },
     {
-      input: 'GET(1))',
+      input: 'FORMAT_NUM(1))',
       type: ZslTrailingTokenError,
       code: 'TRAILING_TOKEN',
       message: '표현식 뒤에 예상하지 못한 토큰이 있습니다.',
-      span: { start: 6, end: 7 },
+      span: { start: 13, end: 14 },
     },
   ])('reports $code for $input', ({ input, type, code, message, span }) => {
     assert.throws(
@@ -337,62 +355,31 @@ describe('ZSL errors', () => {
     )
   })
 
-  // 인자 수가 부족하면 호출 전체의 범위와 필요한 인자 수를 보고한다.
-  it.each([
-    {
-      input: 'GET()',
-      functionName: 'GET',
-      actualArguments: 0,
-    },
-    { input: "EXIST('event')", functionName: 'EXIST', actualArguments: 1 },
-  ])(
-    'reports INSUFFICIENT_ARGUMENTS while checking $input',
-    ({ input, functionName, actualArguments }) => {
-      assert.throws(
-        () => zsl.compile(`\${${input}}`),
-        (error: unknown) => {
-          expect(error).toBeInstanceOf(ZslInsufficientArgumentsError)
-          expect(error).toBeInstanceOf(ZslValidationError)
-          expect(error).toMatchObject({
-            name: 'ZslInsufficientArgumentsError',
-            code: 'INSUFFICIENT_ARGUMENTS',
-            functionName,
-            minimumArguments: 2,
-            actualArguments,
-            message: 'ZSL 검사 또는 평가에 실패했습니다.',
-            issues: [
-              {
-                kind: 'validation',
-                message: `'${functionName}' 함수에는 인자가 최소 2개 필요합니다.`,
-                span: { start: 2, end: input.length + 2 },
-              },
-            ],
-          })
-          return true
-        },
-      )
-    },
-  )
-
   // 컴파일을 통과한 표현식에서 값의 타입이나 연산 결과가 평가 규칙을 위반하는 경우다.
   // 실패 원인별 오류 코드, 추가 정보, 템플릿 원문 기준 진단 범위를 확인한다.
   it.each([
     {
-      input: "GET('event', false)",
+      input: 'FORMAT_NUM(1, false)',
       type: ZslInvalidArgumentTypeError,
       code: 'INVALID_ARGUMENT_TYPE',
-      message: "'GET' 함수의 인자는 문자열 타입이어야 합니다.",
-      span: { start: 15, end: 20 },
-      details: { functionName: 'GET', expectedType: 'string' },
+      message: "'FORMAT_NUM' 함수의 인자는 문자열 타입이어야 합니다.",
+      span: { start: 16, end: 21 },
+      details: { functionName: 'FORMAT_NUM', expectedType: 'string' },
     },
     {
-      input: "GET('event', 'value')",
-      type: ZslInvalidFunctionResultError,
-      code: 'INVALID_FUNCTION_RESULT',
+      input: 'event::(1)',
+      type: ZslInvalidPathKeyTypeError,
+      code: 'INVALID_PATH_KEY_TYPE',
+      message: '경로의 계산 구간은 문자열로 평가되어야 합니다.',
+      span: { start: 9, end: 12 },
+    },
+    {
+      input: 'event::value',
+      type: ZslInvalidPathResultError,
+      code: 'INVALID_PATH_RESULT',
       message:
-        "'GET' 함수의 반환값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.",
-      span: { start: 2, end: 23 },
-      details: { functionName: 'GET' },
+        '경로의 값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.',
+      span: { start: 2, end: 14 },
     },
     {
       input: '1 ? 2 : 3',

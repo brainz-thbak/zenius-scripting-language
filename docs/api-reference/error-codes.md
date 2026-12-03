@@ -76,10 +76,10 @@ zsl.compile('${' + '9'.repeat(309) + '}')
 
 ### ZslMissingCallOpeningParenError
 
-`MISSING_CALL_OPENING_PAREN`. 함수 이름 뒤에 여는 괄호 `(`가 없다.
+`MISSING_CALL_OPENING_PAREN`. 식별자 뒤에 여는 괄호 `(`나 경로 구분자 `::`가 없다. 진단 범위는 식별자다.
 
 ```ts
-zsl.compile('${GET}')
+zsl.compile('${FORMAT_NUM}')
 ```
 
 ### ZslUnknownFunctionError
@@ -108,6 +108,23 @@ zsl.compile('${1 +}')
 zsl.compile('${- -1}')
 ```
 
+### ZslExpectedPathSegmentError
+
+`EXPECTED_PATH_SEGMENT`. `::` 뒤에 구간이 될 수 있는 식별자, 문자열 리터럴, `true`·`false`·`null` 또는 괄호로 감싼 표현식이 없다. 진단 범위는 `::` 뒤의 토큰이다. 입력이 끝나거나 `::` 앞뒤에 공백이 있으면 `::`다. [경로 연산자](../path.md)
+
+```ts
+zsl.compile('${event::0}')
+zsl.compile('${event :: severity}')
+```
+
+### ZslExpectedPathArgumentError
+
+`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니다. 진단 범위는 경로가 아닌 첫 인자이고, 인자가 없으면 `EXIST(...)` 전체다.
+
+```ts
+zsl.compile("${EXIST('event', 'severity')}")
+```
+
 ### ZslMissingGroupClosingParenError
 
 `MISSING_GROUP_CLOSING_PAREN`. 괄호로 묶은 표현식 뒤에 닫는 괄호 `)`가 없다.
@@ -121,7 +138,7 @@ zsl.compile('${(1}')
 `EXPECTED_ARGUMENT_DELIMITER`. 함수 인자 뒤에 쉼표 `,` 또는 닫는 괄호 `)`가 없다.
 
 ```ts
-zsl.compile("${GET('event' 'severity')}")
+zsl.compile("${FORMAT_NUM(1 '0')}")
 ```
 
 ### ZslMissingConditionalColonError
@@ -168,20 +185,6 @@ new ZslValidationError(issues: readonly ZslIssue<'validation'>[])
 new ZslValidationError([])
 ```
 
-### ZslInsufficientArgumentsError
-
-`INSUFFICIENT_ARGUMENTS`. 컴파일 중 함수 호출의 인자 수가 해당 함수의 최솟값보다 적다.
-
-생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
-
-- `functionName: string`은 함수 이름이다.
-- `minimumArguments: number`는 필요한 최소 인자 수다.
-- `actualArguments: number`는 실제 인자 수다.
-
-```ts
-zsl.compile('${GET()}')
-```
-
 ### ZslInvalidArgumentTypeError
 
 `INVALID_ARGUMENT_TYPE`. 평가한 인자가 내장 함수가 요구하는 타입에 해당하지 않는다.
@@ -192,7 +195,7 @@ zsl.compile('${GET()}')
 - `expectedType: 'string' | 'number' | 'boolean'`은 필요한 인자 타입이다. `FORMAT_NUM`에서 `'number'`는 유한한 `number`와 `bigint`를 포함한다.
 
 ```ts
-zsl.compile("${GET('event', false)}").evaluate()
+zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 ```
 
 ### ZslInvalidArgumentCountError
@@ -222,7 +225,7 @@ zsl.compile("${FORMAT_NUM(42670, 'MM/DD/YY')}").evaluate()
 `UNFORMATTABLE_NUMBER`. 유효한 서식으로 `FORMAT_NUM`의 숫자를 표시할 수 없다. 생성자는 숫자 인자의 `span`을 받는다.
 
 ```ts
-zsl.compile("${FORMAT_NUM(GET('stats', 'value'), '0')}").evaluate({
+zsl.compile("${FORMAT_NUM(stats::value, '0')}").evaluate({
   stats: { value: 1e300 },
 })
 ```
@@ -257,14 +260,20 @@ zsl
   .evaluate()
 ```
 
-### ZslInvalidFunctionResultError
+### ZslInvalidPathKeyTypeError
 
-`INVALID_FUNCTION_RESULT`. 평가 중 `GET`의 결과가 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다.
-
-생성자는 `functionName: string`을 `span` 앞에 받는다.
+`INVALID_PATH_KEY_TYPE`. 경로의 계산 구간이 문자열이 아닌 값으로 평가됐다. 진단 범위는 괄호를 포함한 계산 구간이다. [경로 연산자](../path.md)
 
 ```ts
-zsl.compile("${GET('event', 'value')}").evaluate({ event: { value: {} } })
+zsl.compile('${event::(1)}').evaluate()
+```
+
+### ZslInvalidPathResultError
+
+`INVALID_PATH_RESULT`. 평가 중 경로의 최종값이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 진단 범위는 경로 전체다.
+
+```ts
+zsl.compile('${event::value}').evaluate({ event: { value: {} } })
 ```
 
 ### ZslInvalidConditionTypeError

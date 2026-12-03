@@ -3,6 +3,7 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs'
 const sidebars: SidebarsConfig = {
   docsSidebar: [
     'language',
+    'path',
     {
       type: 'category',
       label: '템플릿 내장 함수',

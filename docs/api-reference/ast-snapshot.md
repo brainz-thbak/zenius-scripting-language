@@ -22,6 +22,8 @@ getAstSnapshot(): TemplateAst
 
 단항 `-` 표현식은 `{ kind: 'unary', operator: '-', operand, span }` 노드로 기록된다. 숫자 리터럴 앞의 `-`도 같다. `-1`은 값이 `1`인 `literal` 노드를 `operand`로 가진 `unary` 노드이며, `span`은 `-`의 시작부터 피연산자의 끝까지다. 단항 표현식을 괄호로 감싸면 다른 노드와 같이 `span`에 양쪽 괄호가 포함된다. `${(-1)}`의 `unary` 노드 범위는 `{ start: 2, end: 6 }`이다.
 
+경로는 `{ kind: 'path', segments, span }` 노드로 기록된다. `segments[0]`이 컨텍스트의 최상위 키다. 구간은 `{ kind: 'name', name, span }` 또는 `{ kind: 'computed', expression, span }`이다. 문자열 리터럴과 `true`·`false`·`null` 구간도 `name` 구간이며 `name`에는 키 이름이, `span`에는 따옴표를 포함한 원문 범위가 담긴다. 계산 구간의 `span`은 괄호를 포함한다. 존재 확인은 `{ kind: 'exist', path, span }` 노드이며 `span`은 `EXIST`부터 닫는 괄호까지다. [경로 연산자](../path.md)
+
 지원하지 않는 표현식 노드를 만나면 [`ZslUnsupportedExpressionNodeError`](error-codes.md#ast-스냅샷-오류)를 던진다.
 
 ## 예제
@@ -50,6 +52,25 @@ negative[0]
 //     span: { start: 2, end: 4 },
 //   },
 // }
+
+const exist = new ZSL().compile("${EXIST(event::'source ip')}").getAstSnapshot()
+
+exist[0]
+// {
+//   kind: 'expression',
+//   expression: {
+//     kind: 'exist',
+//     path: {
+//       kind: 'path',
+//       segments: [
+//         { kind: 'name', name: 'event', span: { start: 8, end: 13 } },
+//         { kind: 'name', name: 'source ip', span: { start: 15, end: 26 } },
+//       ],
+//       span: { start: 8, end: 26 },
+//     },
+//     span: { start: 2, end: 27 },
+//   },
+// }
 ```
 
 ## 관련 항목
@@ -58,3 +79,4 @@ negative[0]
 - [`ZslIssue`](zsl-issue.md)
 - [리터럴](../language.md#리터럴)
 - [단항 `-` 연산자 ADR](../adr/0014-unary-minus-operator.md)
+- [경로 연산자 ADR](../adr/0016-context-path-operator.md)

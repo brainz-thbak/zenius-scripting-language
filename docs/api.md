@@ -21,13 +21,13 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 
 ## 컴파일
 
-`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 파싱한 호출의 인자 수가 함수의 조건을 충족하지 않으면 `ZslInsufficientArgumentsError` 또는 `ZslInvalidArgumentCountError`를 던진다. [컴파일 메서드](../src/zsl/zsl.ts)
+`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 파싱한 호출의 인자 수가 함수의 고정 인자 수와 다르면 `ZslInvalidArgumentCountError`를 던진다. [컴파일 메서드](../src/zsl/zsl.ts)
 
 `compile()`은 입력이 문자열이면 원문 길이를 검사한 뒤 파싱한다. 문자열 이외의 값에는 `INVALID_SOURCE_TYPE`을 던진다. 원문이 `maxInputLength`를 초과하면 `INPUT_LENGTH_LIMIT_EXCEEDED`를 던진다.
 
 ## 평가
 
-`evaluate(context?)`는 컴파일할 때 이스케이프를 처리한 텍스트와 각 표현식의 문자열 결과를 원문 순서대로 이어 붙인다. 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 컨텍스트의 키는 `GET`과 `EXIST`가 조회할 경로의 첫 이름이다. 표현식에서 참조할 데이터가 없으면 컨텍스트를 생략하거나 `undefined`를 전달할 수 있으며, 이 경우 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 표현식의 평가 규칙을 충족하지 못하면 템플릿 원문 기준 소스 범위를 담은 `ZslValidationError`를 던진다. [Expression 클래스](../src/expression/expression.ts) · [평가 인터페이스](../src/expression/types.ts) · [언어 명세](language.md)
+`evaluate(context?)`는 컴파일할 때 이스케이프를 처리한 텍스트와 각 표현식의 문자열 결과를 원문 순서대로 이어 붙인다. 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 컨텍스트의 키는 경로 연산자와 `EXIST`가 조회할 경로의 첫 이름이다. 표현식에서 참조할 데이터가 없으면 컨텍스트를 생략하거나 `undefined`를 전달할 수 있으며, 이 경우 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 표현식의 평가 규칙을 충족하지 못하면 템플릿 원문 기준 소스 범위를 담은 `ZslValidationError`를 던진다. [Expression 클래스](../src/expression/expression.ts) · [평가 인터페이스](../src/expression/types.ts) · [언어 명세](language.md)
 
 `Expression`은 컴파일한 `ZSL` 인스턴스의 `maxOutputLength`를 사용한다. 다음 텍스트나 표현식 결과를 이어 붙이면 누적 길이가 한도를 초과하는 경우 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다.
 
@@ -35,7 +35,7 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 import { ZSL } from '@zenius/zsl'
 
 const zsl = new ZSL()
-const expression = zsl.compile("test: {${4 + GET('event', 'severity')}}")
+const expression = zsl.compile('test: {${4 + event::severity}}')
 
 expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 expression.evaluate({ event: { severity: 8 } }) // 'test: {12}'

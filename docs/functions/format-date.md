@@ -55,7 +55,7 @@ import { ZSL } from '@zenius/zsl'
 
 const zsl = new ZSL()
 const message = zsl.compile(
-  "발생 시각 ${GET('event', 'occurredAt') == null ? '미확인' : FORMAT_DATE(GET('event', 'occurredAt'), 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+  "발생 시각 ${event::occurredAt == null ? '미확인' : FORMAT_DATE(event::occurredAt, 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
 )
 
 message.evaluate({ event: { occurredAt: '2026-11-27T05:30:00Z' } }) // '발생 시각 2026-11-27 14:30'

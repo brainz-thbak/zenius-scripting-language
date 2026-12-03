@@ -145,6 +145,38 @@ export class ZslConsecutiveUnaryOperatorError extends ZslSyntaxError {
   }
 }
 
+export class ZslExpectedPathSegmentError extends ZslSyntaxError {
+  override readonly name = 'ZslExpectedPathSegmentError'
+  override readonly code = 'EXPECTED_PATH_SEGMENT'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'syntax',
+        message:
+          "'::' 앞뒤에는 공백 없이 이름, 따옴표로 감싼 키 또는 괄호로 감싼 표현식이 와야 합니다.",
+        span,
+      },
+    ])
+  }
+}
+
+export class ZslExpectedPathArgumentError extends ZslSyntaxError {
+  override readonly name = 'ZslExpectedPathArgumentError'
+  override readonly code = 'EXPECTED_PATH_ARGUMENT'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'syntax',
+        message:
+          "'EXIST'에는 경로 하나만 전달할 수 있습니다. EXIST(event::severity)처럼 사용하세요.",
+        span,
+      },
+    ])
+  }
+}
+
 export class ZslMissingGroupClosingParenError extends ZslSyntaxError {
   override readonly name = 'ZslMissingGroupClosingParenError'
   override readonly code = 'MISSING_GROUP_CLOSING_PAREN'

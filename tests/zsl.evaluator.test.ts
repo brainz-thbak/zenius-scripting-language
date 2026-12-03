@@ -228,8 +228,8 @@ describe('evaluateExpression', () => {
     { input: '9007199254740992.0 < 9007199254740993', expected: true },
     { input: '1000000000000000100.0 > 1000000000000000100', expected: true },
     { input: '9007199254740993 - 9007199254740992 < 1.5', expected: true },
-    { input: "GET('event', 'severity') == null", expected: true },
-    { input: "(GET('event', 'severity') ?? 0) >= 5", expected: false },
+    { input: 'event::severity == null', expected: true },
+    { input: '(event::severity ?? 0) >= 5', expected: false },
   ])('evaluates comparison $input', ({ input, expected }) => {
     expect(evaluateExpression(parseExpression(input))).toBe(expected)
   })
@@ -265,10 +265,7 @@ describe('evaluateExpression', () => {
     { input: 'null ?? (1 / 0)', span: { start: 13, end: 14 } },
     { input: 'true + 1', span: { start: 0, end: 4 } },
     { input: '1 + null', span: { start: 4, end: 8 } },
-    {
-      input: "GET('event', 'severity') >= 5",
-      span: { start: 0, end: 24 },
-    },
+    { input: 'event::severity >= 5', span: { start: 0, end: 15 } },
     { input: "1 < ('5')", span: { start: 4, end: 9 } },
     { input: 'true > 0', span: { start: 0, end: 4 } },
     { input: '1 / (2 - 2)', span: { start: 4, end: 11 } },
@@ -302,55 +299,59 @@ describe('evaluateExpression', () => {
   })
 })
 
-describe('GET', () => {
+describe('path', () => {
   const context = {
     event: {
       severity: 6,
       source: { ip: '192.0.2.1' },
+      'source ip': '198.51.100.1',
+      null: 'null key',
       active: false,
       entry: null,
       entries: [{ count: 0 }],
     },
     keys: { severity: 'severity' },
+    names: { key: 'severity' },
   }
 
   // 중첩 객체와 배열을 조회하고 표현식이 만든 문자열도 경로에 사용할 수 있는지 확인한다.
-  // 조회할 수 없는 경로는 null이 되며, 단락 평가에서 건너뛴 호출은 결과에 영향을 주지 않는다.
+  // 조회할 수 없는 경로는 null이 되며, 단락 평가에서 건너뛴 경로는 결과에 영향을 주지 않는다.
   it.each([
-    { input: "GET('event', 'severity')", expected: 6 },
-    { input: "GET('event', 'source', 'ip')", expected: '192.0.2.1' },
-    { input: "4 + GET('event', 'severity')", expected: 10 },
-    { input: "GET('event', 'active')", expected: false },
-    { input: "GET('event', 'entry')", expected: null },
-    { input: "GET('event', 'entries', '0', 'count')", expected: 0 },
-    { input: "GET('event', 'entries', 'length')", expected: 1 },
-    {
-      input: "GET(true ? 'event' : 'other', GET('keys', 'severity'))",
-      expected: 6,
-    },
-    { input: "GET('missing', 'key')", expected: null },
-    { input: "GET('event', 'missing') ?? 'fallback'", expected: 'fallback' },
-    { input: "GET('event', 'severity', 'key')", expected: null },
-    { input: "GET('event', 'entry', 'key')", expected: null },
-    { input: "false && GET('event', 1)", expected: false },
-    { input: "true || GET('event', 1)", expected: true },
-    { input: "1 ?? GET('event', 1)", expected: 1 },
-    { input: "true ? 1 : GET('event', 1)", expected: 1 },
+    { input: 'event::severity', expected: 6 },
+    { input: 'event::source::ip', expected: '192.0.2.1' },
+    { input: "event::'source ip'", expected: '198.51.100.1' },
+    { input: 'event::null', expected: 'null key' },
+    { input: '4 + event::severity', expected: 10 },
+    { input: '-event::severity', expected: -6 },
+    { input: 'event::active', expected: false },
+    { input: 'event::entry', expected: null },
+    { input: "event::entries::'0'::count", expected: 0 },
+    { input: 'event::entries::length', expected: 1 },
+    { input: 'event::(keys::severity)', expected: 6 },
+    { input: 'event::(keys::(names::key))', expected: 6 },
+    { input: 'missing::key', expected: null },
+    { input: "event::missing ?? 'fallback'", expected: 'fallback' },
+    { input: 'event::severity::key', expected: null },
+    { input: 'event::entry::key', expected: null },
+    { input: 'false && event::(1)', expected: false },
+    { input: 'true || event::(1)', expected: true },
+    { input: '1 ?? event::(1)', expected: 1 },
+    { input: 'true ? 1 : event::(1)', expected: 1 },
   ])('evaluates $input', ({ input, expected }) => {
     expect(evaluateExpression(parseExpression(input), context)).toBe(expected)
   })
 
   // 같은 AST를 컨텍스트 없이 평가한 뒤 서로 다른 두 컨텍스트로 재평가한다.
-  // 컨텍스트 생략 시 결과는 null이고, 값을 전달하면 호출마다 그 값이 사용된다.
+  // 컨텍스트 생략 시 결과는 null이고, 값을 전달하면 평가마다 그 값이 사용된다.
   it('evaluates the same AST with each supplied context', () => {
-    const ast = parseExpression("GET('event', 'severity')")
+    const ast = parseExpression('event::severity')
     expect(evaluateExpression(ast)).toBeNull()
     expect(evaluateExpression(ast, context)).toBe(6)
     expect(evaluateExpression(ast, { event: { severity: 9 } })).toBe(9)
   })
 
   // 루트와 중첩 객체 모두에서 상속된 속성, undefined, 실제로 저장된 자체 데이터 속성을 구분한다.
-  // GET은 자체 데이터 속성의 값을 반환하고 상속되거나 정의되지 않은 값은 null로 처리한다.
+  // 경로는 자체 데이터 속성의 값을 반환하고 상속되거나 정의되지 않은 값은 null로 처리한다.
   it('reads only own data properties at every path segment', () => {
     const data = Object.setPrototypeOf(
       {
@@ -363,16 +364,16 @@ describe('GET', () => {
     )
 
     for (const input of [
-      "GET('inherited', 'value')",
-      "GET('event', 'inherited')",
-      "GET('event', 'constructor', 'name')",
-      "GET('event', 'missing')",
+      'inherited::value',
+      'event::inherited',
+      'event::constructor::name',
+      'event::missing',
     ]) {
       expect(evaluateExpression(parseExpression(input), data)).toBeNull()
     }
-    expect(
-      evaluateExpression(parseExpression("GET('event', '__proto__')"), data),
-    ).toBe('own value')
+    expect(evaluateExpression(parseExpression('event::__proto__'), data)).toBe(
+      'own value',
+    )
   })
 
   // 경로 중간과 끝에서 접근자 속성을 만나면 조회 결과는 null이어야 한다.
@@ -392,9 +393,9 @@ describe('GET', () => {
     }
 
     for (const input of [
-      "GET('rootAccessor', 'key')",
-      "GET('event', 'fieldAccessor')",
-      "GET('event', 'fieldAccessor', 'key')",
+      'rootAccessor::key',
+      'event::fieldAccessor',
+      'event::fieldAccessor::key',
     ]) {
       expect(evaluateExpression(parseExpression(input), data)).toBeNull()
     }
@@ -404,7 +405,7 @@ describe('GET', () => {
 
   it('resolves a canonically equivalent Unicode root key', () => {
     const key = '가'.normalize('NFD')
-    const ast = parseExpression(`GET('${key}', 'status')`)
+    const ast = parseExpression(`'${key}'::status`)
 
     expect(evaluateExpression(ast, { 가: { status: '완료' } })).toBe('완료')
   })
@@ -413,7 +414,7 @@ describe('GET', () => {
     const entries = Object.defineProperty([], '가'.normalize('NFD'), {
       value: { status: '완료' },
     })
-    const ast = parseExpression("GET('entries', '가', 'status')")
+    const ast = parseExpression("entries::'가'::status")
 
     expect(evaluateExpression(ast, { entries })).toBe('완료')
   })
@@ -440,14 +441,14 @@ describe('GET', () => {
       expected: null,
     },
   ])('$label', ({ event, expected }) => {
-    const ast = parseExpression("GET('event', 'Å')")
+    const ast = parseExpression("event::'Å'")
 
     expect(evaluateExpression(ast, { event })).toBe(expected)
   })
 
   it('skips Unicode accessors without invoking their getters', () => {
     const getter = vi.fn(() => '접근자')
-    const ast = parseExpression("GET('event', 'Å')")
+    const ast = parseExpression("event::'Å'")
     const exactAccessor = Object.defineProperty(
       { '\u212B': '동등' },
       '\u00C5',
@@ -462,16 +463,13 @@ describe('GET', () => {
     expect(getter).not.toHaveBeenCalled()
   })
 
-  // 인자 개수, 인자 타입, 인자 표현식에서 난 오류를 구분한다.
-  // 진단은 호출 전체, 잘못된 인자, 또는 인자 안에서 평가가 실패한 위치를 가리킨다.
+  // 계산 구간의 타입 오류와 계산 구간 안에서 난 오류를 구분한다.
+  // 진단은 괄호를 포함한 계산 구간 또는 그 안에서 평가가 실패한 위치를 가리킨다.
+  // 앞 구간에서 경로를 조회할 수 없게 되어도 계산 구간은 평가한다.
   it.each([
-    { input: 'GET()', source: 'GET()' },
-    { input: "GET('event')", source: "GET('event')" },
-    { input: "GET(false, 'severity')", source: 'false' },
-    { input: "GET('event', (1 + 2))", source: '(1 + 2)' },
-    { input: "GET('missing', true)", source: 'true' },
-    { input: 'GET(1 / 0, false + 1)', source: '0' },
-    { input: 'GET(false, 1 / 0)', source: '0' },
+    { input: 'event::(1 + 2)', source: '(1 + 2)' },
+    { input: 'missing::(true)', source: '(true)' },
+    { input: 'event::(1 / 0)', source: '0' },
   ])('reports a validation issue for $input', ({ input, source }) => {
     const start = input.indexOf(source)
     const ast = parseExpression(input)
@@ -491,10 +489,10 @@ describe('GET', () => {
 
   // 컨텍스트의 bigint는 크기와 관계없이 bigint로 반환하고 부호 반전도 bigint로 계산한다.
   it.each([
-    { input: "GET('event', 'id')", expected: 9007199254740993n },
-    { input: "GET('event', 'delta')", expected: 5n },
-    { input: "GET('event', 'delta') == 5", expected: true },
-    { input: "-GET('event', 'id')", expected: -9007199254740993n },
+    { input: 'event::id', expected: 9007199254740993n },
+    { input: 'event::delta', expected: 5n },
+    { input: 'event::delta == 5', expected: true },
+    { input: '-event::id', expected: -9007199254740993n },
   ])('returns a context bigint for $input', ({ input, expected }) => {
     const bigintContext = { event: { id: 9007199254740993n, delta: 5n } }
     expect(evaluateExpression(parseExpression(input), bigintContext)).toBe(
@@ -503,7 +501,7 @@ describe('GET', () => {
   })
 
   // 경로 끝의 값에는 문자열, 불리언, null, 유한한 숫자와 bigint만 허용한다.
-  // 이 범위 밖의 값을 조회하면 전체 호출 범위에 검사 오류를 보고한다.
+  // 이 범위 밖의 값을 조회하면 경로 전체 범위에 INVALID_PATH_RESULT를 보고한다.
   it.each([
     { label: 'object', value: {} },
     { label: 'array', value: [] },
@@ -513,12 +511,13 @@ describe('GET', () => {
     { label: 'NaN', value: Number.NaN },
     { label: 'Infinity', value: Number.POSITIVE_INFINITY },
   ])('rejects a final $label value', ({ value }) => {
-    const input = "GET('event', 'value')"
+    const input = 'event::value'
     const ast = parseExpression(input)
     const evaluate = () => evaluateExpression(ast, { event: { value } })
     expect(evaluate).toThrow(ZslValidationError)
     expect(evaluate).toThrow(
       expect.objectContaining({
+        code: 'INVALID_PATH_RESULT',
         issues: [
           expect.objectContaining({
             kind: 'validation',
@@ -529,11 +528,11 @@ describe('GET', () => {
     )
   })
 
-  // 안쪽 GET의 결과를 다음 GET의 키로 사용해 20,000개의 호출을 연결한다.
-  // 깊은 중첩에서도 각 인자를 평가하고 최종 문자열을 반환해야 한다.
-  it('evaluates 20,000 nested GET calls', () => {
+  // 안쪽 경로의 결과를 바깥 경로의 계산 구간으로 사용해 20,000개의 경로를 연결한다.
+  // 깊은 중첩에서도 각 계산 구간을 평가하고 최종 문자열을 반환해야 한다.
+  it('evaluates 20,000 nested computed path segments', () => {
     const depth = 20_000
-    const input = `${"GET('event', ".repeat(depth)}'key'${')'.repeat(depth)}`
+    const input = `${'event::('.repeat(depth)}'key'${')'.repeat(depth)}`
     const ast = parseExpression(input)
 
     expect(evaluateExpression(ast, { event: { key: 'key' } })).toBe('key')
@@ -554,14 +553,14 @@ describe('EXIST', () => {
       expected: false,
     },
   ])('checks existence for $label', ({ event, expected }) => {
-    const ast = parseExpression("EXIST('event', 'severity')")
+    const ast = parseExpression('EXIST(event::severity)')
 
     expect(evaluateExpression(ast, { event })).toBe(expected)
   })
 
   it.each([
-    { input: "EXIST('event', 'source')", expected: true },
-    { input: "EXIST('event', 'source', 'ip')", expected: false },
+    { input: 'EXIST(event::source)', expected: true },
+    { input: 'EXIST(event::source::ip)', expected: false },
   ])('evaluates $input for an empty source object', ({ input, expected }) => {
     const ast = parseExpression(input)
 
@@ -569,7 +568,7 @@ describe('EXIST', () => {
   })
 
   it('matches a canonically equivalent Unicode property name', () => {
-    const ast = parseExpression("EXIST('event', '가')")
+    const ast = parseExpression("EXIST(event::'가')")
     const event = { ['가'.normalize('NFD')]: '완료' }
 
     expect(evaluateExpression(ast, { event })).toBe(true)
@@ -578,32 +577,33 @@ describe('EXIST', () => {
   it('returns false for a final accessor without invoking its getter', () => {
     const getter = vi.fn(() => 6)
     const event = Object.defineProperty({}, 'severity', { get: getter })
-    const ast = parseExpression("EXIST('event', 'severity')")
+    const ast = parseExpression('EXIST(event::severity)')
 
     expect(evaluateExpression(ast, { event })).toBe(false)
     expect(getter).not.toHaveBeenCalled()
   })
 
   it.each([
-    { input: "EXIST('event', 1)", span: { start: 15, end: 16 } },
-    { input: "EXIST('missing', 'nested', 1)", span: { start: 27, end: 28 } },
-  ])('reports an invalid argument at its span in $input', ({ input, span }) => {
-    const ast = parseExpression(input)
+    { input: 'EXIST(event::(1))', span: { start: 13, end: 16 } },
+    { input: 'EXIST(missing::nested::(1))', span: { start: 23, end: 26 } },
+  ])(
+    'reports an invalid computed key at its span in $input',
+    ({ input, span }) => {
+      const ast = parseExpression(input)
 
-    expect(() => evaluateExpression(ast, { event: {} })).toThrow(
-      expect.objectContaining({
-        code: 'INVALID_ARGUMENT_TYPE',
-        functionName: 'EXIST',
-        expectedType: 'string',
-        issues: [
-          expect.objectContaining({
-            kind: 'validation',
-            span,
-          }),
-        ],
-      }),
-    )
-  })
+      expect(() => evaluateExpression(ast, { event: {} })).toThrow(
+        expect.objectContaining({
+          code: 'INVALID_PATH_KEY_TYPE',
+          issues: [
+            expect.objectContaining({
+              kind: 'validation',
+              span,
+            }),
+          ],
+        }),
+      )
+    },
+  )
 })
 
 describe('FORMAT_DATE', () => {
