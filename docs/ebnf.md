@@ -53,14 +53,14 @@ logical and = equality, { spacing, "&&", spacing, equality } ;
 equality = ordering, { spacing, ( "==" | "!=" ), spacing, ordering } ;
 ordering = sum, { spacing, ( "<" | "<=" | ">" | ">=" ), spacing, sum } ;
 sum = product, { spacing, ( "+" | "-" ), spacing, product } ;
-product = unary, { spacing, ( "*" | "/" ), spacing, unary } ;
+product = unary, { spacing, ( "*" | "/" | "%" ), spacing, unary } ;
 unary = "-", spacing, primary | primary ;
 primary = literal | path | exist | call | "(", spacing, expression, spacing, ")" ;
 ```
 
 - `conditional`은 `null coalescing`으로 조건을 읽고, `?`와 `:`가 있으면 두 가지를 각각 `conditional`로 읽는다. 아래 규칙일수록 더 높은 우선순위의 연산을 읽는다.
-- `sum`은 `product` 하나로 시작하고, `+`나 `-` 뒤에 또 다른 `product`를 붙일 수 있다. `product`는 `*`나 `/`를 처리하므로 `1 + 2 * 3`을 읽을 때 `2 * 3`이 먼저 묶인다.
-- `product`는 `unary`를 `*`나 `/`로 묶고, `unary`는 `primary` 앞에 `-`를 한 번까지 붙일 수 있다. `-2 * 3`은 `(-2) * 3`으로 묶이고, `- -1`이나 `--1`처럼 단항 `-`를 연달아 쓰면 문법 오류가 난다.
+- `sum`은 `product` 하나로 시작하고, `+`나 `-` 뒤에 또 다른 `product`를 붙일 수 있다. `product`는 `*`, `/`, `%`를 처리하므로 `1 + 2 * 3`을 읽을 때 `2 * 3`이 먼저 묶인다.
+- `product`는 `unary`를 `*`, `/`, `%`로 묶고, `unary`는 `primary` 앞에 `-`를 한 번까지 붙일 수 있다. `-2 * 3`은 `(-2) * 3`으로 묶이고, `- -1`이나 `--1`처럼 단항 `-`를 연달아 쓰면 문법 오류가 난다.
 - `primary`는 리터럴, 경로, 존재 확인, 함수 호출 또는 괄호로 감싼 표현식을 읽는다. 경로는 `primary`이므로 단항 `-`보다 먼저 묶인다. `-event::delta`는 `-(event::delta)`다. 함수 호출의 각 인자와 괄호로 감싼 표현식에는 `expression` 규칙을 다시 적용한다. `(1 + 2) * 3`에서는 괄호 안의 덧셈이 먼저 묶인다.
 - 같은 우선순위의 이항 연산이 반복되면 파서는 왼쪽부터 묶는다. `8 / 4 / 2`는 `(8 / 4) / 2`로 읽는다. 이 결합 방향은 EBNF의 관련 주석에 명시돼 있다.
 
@@ -92,6 +92,6 @@ arguments = expression, { spacing, ",", spacing, expression } ;
 
 ## ZSL에서 사용하는 곳
 
-렉서와 파서는 EBNF의 규칙을 TypeScript로 구현한다. 예를 들어 `true + 1`은 문법에 따라 연산 노드로 묶을 수 있다. 평가기는 양쪽 값이 숫자여야 한다는 언어 규칙에 따라 이 식을 거부한다. [언어 명세](language.md#사칙연산과-괄호)
+렉서와 파서는 EBNF의 규칙을 TypeScript로 구현한다. 예를 들어 `true + 1`은 문법에 따라 연산 노드로 묶을 수 있다. 평가기는 문자열이 없는 `+`의 양쪽 값이 숫자여야 한다는 언어 규칙에 따라 이 식을 거부한다. [언어 명세](language.md#사칙연산과-괄호)
 
 EBNF 기호의 상세 정의는 ISO/IEC 14977의 4~6절에 있다. [ISO/IEC 14977 표준 페이지](https://www.iso.org/standard/26153.html) · [표준 PDF](https://www.open-std.org/jtc1/sc22/wg20/docs/n740-ebnf.pdf)

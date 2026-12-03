@@ -20,7 +20,7 @@ logical and = equality, { spacing, "&&", spacing, equality } ;
 equality = ordering, { spacing, ( "==" | "!=" ), spacing, ordering } ;
 ordering = sum, { spacing, ( "<" | "<=" | ">" | ">=" ), spacing, sum } ;
 sum = product, { spacing, ( "+" | "-" ), spacing, product } ;
-product = unary, { spacing, ( "*" | "/" ), spacing, unary } ;
+product = unary, { spacing, ( "*" | "/" | "%" ), spacing, unary } ;
 unary = "-", spacing, primary | primary ;
 primary = literal | path | exist | call | "(", spacing, expression, spacing, ")" ;
 (* 경로의 구간과 "::" 사이에는 공백을 둘 수 없다. 경로 구간 자리의 true, false, null은 같은 이름의 키다. *)

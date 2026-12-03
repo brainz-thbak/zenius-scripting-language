@@ -286,10 +286,11 @@ zsl.compile('${1 ? 2 : 3}').evaluate()
 
 ### ZslDivisionByZeroError
 
-`DIVISION_BY_ZERO`. 나눗셈의 오른쪽 피연산자가 `0` 또는 `0n`이다.
+`DIVISION_BY_ZERO`. `/` 또는 `%`의 오른쪽 피연산자가 `0`, `-0`, `0n`이다. 진단 범위는 오른쪽 피연산자다.
 
 ```ts
 zsl.compile('${1 / 0}').evaluate()
+zsl.compile('${5 % 0}').evaluate()
 ```
 
 ### ZslNonFiniteArithmeticResultError
@@ -302,10 +303,11 @@ zsl.compile('${' + '9'.repeat(308) + ' * 2}').evaluate()
 
 ### ZslInvalidArithmeticOperandTypeError
 
-`INVALID_ARITHMETIC_OPERAND_TYPE`. 단항 `-`나 사칙연산의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다. 진단 범위는 해당 피연산자다.
+`INVALID_ARITHMETIC_OPERAND_TYPE`. 단항 `-`나 이항 `-`, `*`, `/`, `%`, 또는 문자열이 없는 `+`의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다. `+`는 한쪽 이상이 문자열이면 문자열을 연결하므로 두 피연산자 모두 문자열이 아닐 때만 이 오류가 발생한다. 진단 범위는 해당 피연산자이며, `+`에서는 왼쪽부터 첫 번째 비숫자 피연산자다.
 
 ```ts
 zsl.compile('${1 + true}').evaluate()
+zsl.compile("${'a' % 2}").evaluate()
 zsl.compile("${-'a'}").evaluate()
 ```
 
@@ -349,10 +351,11 @@ new ZSL({ maxInputLength: 1 }).compile('ab')
 
 ### ZslOutputLengthLimitExceededError
 
-`OUTPUT_LENGTH_LIMIT_EXCEEDED`. 평가 중 다음 텍스트나 표현식 결과를 이어 붙이면 누적 길이가 `maxOutputLength`를 초과한다.
+`OUTPUT_LENGTH_LIMIT_EXCEEDED`. 평가 중 다음 텍스트나 표현식 결과를 이어 붙인 누적 길이, 또는 표현식 안의 `+` 문자열 연결 결과가 `maxOutputLength`를 초과한다.
 
 ```ts
 new ZSL({ maxOutputLength: 2 }).compile('abc').evaluate()
+new ZSL({ maxOutputLength: 5 }).compile("${'abc' + 'def'}").evaluate()
 ```
 
 [`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`Expression.evaluate()`](evaluate.md)

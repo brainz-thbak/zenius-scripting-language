@@ -22,7 +22,7 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 
 `context`를 생략하거나 `undefined`를 전달하면 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다.
 
-평가 규칙을 위반하면 `ZslValidationError` 계열 오류를 던진다. 누적 출력 길이가 `maxOutputLength`를 초과하면 `ZslOutputLengthLimitExceededError`를 던진다.
+평가 규칙을 위반하면 `ZslValidationError` 계열 오류를 던진다. 누적 출력 길이나 표현식 안의 `+` 문자열 연결 결과가 `maxOutputLength`를 초과하면 `ZslOutputLengthLimitExceededError`를 던진다.
 
 ## 예제
 
