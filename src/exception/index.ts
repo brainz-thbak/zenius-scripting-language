@@ -4,6 +4,7 @@ export {
   ZslOutputLengthLimitExceededError,
 } from './length-limit-exceeded-error.js'
 export {
+  ZslConsecutiveUnaryOperatorError,
   ZslExpectedArgumentDelimiterError,
   ZslInvalidStringCharacterError,
   ZslMissingCallOpeningParenError,

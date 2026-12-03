@@ -30,6 +30,7 @@ export type ArithmeticOperator = keyof typeof arithmeticPrecedence
 export type EqualityOperator = keyof typeof equalityPrecedence
 export type OrderingOperator = keyof typeof orderingPrecedence
 export type BinaryOperator = keyof typeof binaryOperatorPrecedence
+export type UnaryOperator = '-'
 
 export const maxBinaryOperatorLength = Math.max(
   ...Object.keys(binaryOperatorPrecedence).map((operator) => operator.length),

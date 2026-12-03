@@ -47,6 +47,7 @@ type PendingOperation =
       readonly kind: 'condition'
       readonly node: Extract<ExpressionAst, { kind: 'conditional' }>
     }
+  | { readonly kind: 'unary'; readonly operandSpan: SourceSpan }
   | {
       readonly kind: 'left'
       readonly node: Extract<ExpressionAst, { kind: 'binary' }>
@@ -95,6 +96,9 @@ export function evaluateExpression(
         value = descendToValue(value ? whenTrue : whenFalse, pending, context)
         break
       }
+      case 'unary':
+        value = -requireNumeric(value, frame.operandSpan)
+        break
       case 'left': {
         const binary = frame.node
         switch (binary.operator) {
@@ -153,8 +157,12 @@ export function evaluateExpression(
         if (frame.operator === '/' && (right === 0 || right === 0n)) {
           throw new ZslDivisionByZeroError(frame.rightSpan)
         }
-        const result = evaluateArithmetic(frame.operator, frame.left, right)
-        if (!Number.isFinite(Number(result))) {
+        const result = evaluateArithmeticWithinLimits(
+          frame.operator,
+          frame.left,
+          right,
+        )
+        if (result === undefined || !Number.isFinite(Number(result))) {
           throw new ZslNonFiniteArithmeticResultError(frame.span)
         }
         value = result
@@ -206,6 +214,10 @@ function descendToValue(
         pending.push({ kind: 'condition', node })
         node = node.condition
         break
+      case 'unary':
+        pending.push({ kind: 'unary', operandSpan: node.operand.span })
+        node = node.operand
+        break
       case 'binary':
         pending.push({ kind: 'left', node })
         node = node.left
@@ -229,6 +241,23 @@ function descendToValue(
     }
   }
   return node.value
+}
+
+// JavaScript 엔진이 표현할 수 있는 bigint 크기를 넘으면 RangeError를 던진다.
+// 이 결과는 Number로도 유한하지 않으므로 undefined로 돌려 같은 산술 오류로 보고한다.
+function evaluateArithmeticWithinLimits(
+  operator: ArithmeticOperator,
+  left: NumericValue,
+  right: NumericValue,
+): NumericValue | undefined {
+  try {
+    return evaluateArithmetic(operator, left, right)
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return undefined
+    }
+    throw error
+  }
 }
 
 function evaluateArithmetic(

@@ -8,9 +8,9 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 
 ## 매개변수
 
-| 이름      | 타입                                | 설명                                                                                 |
-| --------- | ----------------------------------- | ------------------------------------------------------------------------------------ |
-| `context` | `Readonly<Record<string, unknown>>` | 선택 사항. `GET`과 `EXIST`가 조회할 데이터를 담은 객체. 생략하면 빈 객체를 사용한다. |
+| 이름      | 타입                                | 설명                                                                                                          |
+| --------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `context` | `Readonly<Record<string, unknown>>` | 선택 사항. `GET`과 `EXIST`가 조회할 데이터를 담은 객체. 생략하거나 `undefined`를 전달하면 빈 객체를 사용한다. |
 
 ## 반환값
 
@@ -19,6 +19,8 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 ## 설명
 
 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 조회에 사용하는 객체와 배열은 호출 측에서 일반 데이터로 구성한다.
+
+`context`를 생략하거나 `undefined`를 전달하면 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다.
 
 평가 규칙을 위반하면 `ZslValidationError` 계열 오류를 던진다. 누적 출력 길이가 `maxOutputLength`를 초과하면 `ZslOutputLengthLimitExceededError`를 던진다.
 

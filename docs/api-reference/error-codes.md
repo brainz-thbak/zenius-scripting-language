@@ -100,6 +100,14 @@ zsl.compile('${missing()}')
 zsl.compile('${1 +}')
 ```
 
+### ZslConsecutiveUnaryOperatorError
+
+`CONSECUTIVE_UNARY_OPERATOR`. 단항 연산자의 피연산자 자리에 단항 연산자가 연달아 나왔다. 진단 범위는 두 번째 단항 연산자다. 괄호로 감싼 `-(-1)`과 이항 연산자 뒤의 `1 - -2`는 허용한다.
+
+```ts
+zsl.compile('${- -1}')
+```
+
 ### ZslMissingGroupClosingParenError
 
 `MISSING_GROUP_CLOSING_PAREN`. 괄호로 묶은 표현식 뒤에 닫는 괄호 `)`가 없다.
@@ -251,7 +259,7 @@ zsl
 
 ### ZslInvalidFunctionResultError
 
-`INVALID_FUNCTION_RESULT`. 평가 중 `GET`의 결과가 문자열, 불리언, `null`, 유한한 `number`에 해당하지 않는다.
+`INVALID_FUNCTION_RESULT`. 평가 중 `GET`의 결과가 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다.
 
 생성자는 `functionName: string`을 `span` 앞에 받는다.
 
@@ -285,10 +293,11 @@ zsl.compile('${' + '9'.repeat(308) + ' * 2}').evaluate()
 
 ### ZslInvalidArithmeticOperandTypeError
 
-`INVALID_ARITHMETIC_OPERAND_TYPE`. 산술 연산의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다.
+`INVALID_ARITHMETIC_OPERAND_TYPE`. 단항 `-`나 사칙연산의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다. 진단 범위는 해당 피연산자다.
 
 ```ts
 zsl.compile('${1 + true}').evaluate()
+zsl.compile("${-'a'}").evaluate()
 ```
 
 ### ZslInvalidComparisonOperandTypeError

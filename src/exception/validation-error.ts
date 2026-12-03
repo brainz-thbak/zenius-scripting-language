@@ -197,7 +197,7 @@ export class ZslInvalidFunctionResultError extends ZslValidationError {
     super([
       {
         kind: 'validation',
-        message: `'${functionName}' 함수의 반환값은 문자열, 불리언, null 또는 유한한 숫자여야 합니다.`,
+        message: `'${functionName}' 함수의 반환값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.`,
         span,
       },
     ])

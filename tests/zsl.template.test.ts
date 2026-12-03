@@ -279,7 +279,10 @@ describe('ZSL compile input and length limits', () => {
       () => Reflect.apply(zsl.compile, zsl, [source]),
       (error: unknown) => {
         expect(error).toBeInstanceOf(ZslError)
-        expect(error).toMatchObject({ code: 'INVALID_SOURCE_TYPE', issues: [] })
+        expect(error).toMatchObject({
+          code: 'INVALID_SOURCE_TYPE',
+          issues: [],
+        })
         return true
       },
     )
@@ -479,6 +482,46 @@ describe('ZSL templates', () => {
       expect(zsl.compile(source).evaluate(context)).toBe(expected)
     },
   )
+
+  it.each([
+    { source: '${-0.0000001}', expected: '-0.0000001' },
+    { source: '${0 - 0.0000001}', expected: '-0.0000001' },
+  ])(
+    'renders a small negative decimal in $source without an exponent',
+    ({ source, expected }) => {
+      expect(zsl.compile(source).evaluate()).toBe(expected)
+    },
+  )
+
+  // 컨텍스트는 생략하거나 객체로 전달한다. null, 배열과 원시값은 평가 전에 거부한다.
+  it.each([{ context: undefined }, { context: {} }])(
+    'evaluates with context $context',
+    ({ context }) => {
+      expect(
+        zsl.compile("${GET('event', 'id') ?? 'none'}").evaluate(context),
+      ).toBe('none')
+    },
+  )
+
+  it.each([
+    { context: null },
+    { context: [] },
+    { context: 1 },
+    { context: 'a' },
+  ])('rejects context $context with a TypeError', ({ context }) => {
+    const expression = zsl.compile("${GET('event', 'id') ?? 'none'}")
+    expect(() =>
+      Reflect.apply(expression.evaluate, expression, [context]),
+    ).toThrow(TypeError)
+  })
+
+  it('renders a context bigint as a decimal integer', () => {
+    expect(
+      zsl
+        .compile("${GET('event', 'id')}")
+        .evaluate({ event: { id: 9007199254740993n } }),
+    ).toBe('9007199254740993')
+  })
 
   it('round-trips a small decimal evaluation result as a numeric literal', () => {
     const result = zsl.compile('${0.0000001}').evaluate()
@@ -1025,6 +1068,26 @@ describe('ZSL templates', () => {
     Reflect.set(key.span, 'start', 0)
 
     expect(expression.evaluate({ event: { severity: 6 } })).toBe('7')
+    expect(expression.getAstSnapshot()).toEqual(expected)
+  })
+
+  // 스냅샷의 unary 피연산자를 수정해도 원본 평가와 다시 얻은 스냅샷은 바뀌지 않는다.
+  it('isolates unary operand nodes from evaluation', () => {
+    const source = '${-2}'
+    const expression = zsl.compile(source)
+    const expected = zsl.compile(source).getAstSnapshot()
+    const [part] = expression.getAstSnapshot()
+    assert(
+      part?.kind === 'expression' && part.expression.kind === 'unary',
+      'Expected a unary expression',
+    )
+    const operand = part.expression.operand
+    assert(operand.kind === 'literal', 'Expected a literal operand')
+
+    expect(Reflect.set(operand, 'value', 5)).toBe(true)
+    expect(Reflect.set(operand.span, 'start', 0)).toBe(true)
+
+    expect(expression.evaluate()).toBe('-2')
     expect(expression.getAstSnapshot()).toEqual(expected)
   })
 

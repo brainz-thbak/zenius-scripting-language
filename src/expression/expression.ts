@@ -25,6 +25,15 @@ export class Expression implements ExpressionContract {
   }
 
   evaluate(context?: ZslContext): string {
+    if (
+      context !== undefined &&
+      (typeof context !== 'object' ||
+        context === null ||
+        Array.isArray(context))
+    ) {
+      throw new TypeError('ZSL 컨텍스트는 객체여야 합니다.')
+    }
+
     const maxOutputLength = this.#maxOutputLength
     let result = ''
     for (const part of this.#ast) {
@@ -46,16 +55,17 @@ export class Expression implements ExpressionContract {
 
 function renderValue(value: LiteralValue): string {
   const text = String(value)
-  if (typeof value !== 'number' || value <= 0) {
+  if (typeof value !== 'number') {
     return text
   }
   const exponentOffset = text.indexOf('e-')
   if (exponentOffset === -1) {
     return text
   }
+  const sign = text.startsWith('-') ? '-' : ''
   const exponent = Number(text.slice(exponentOffset + 2))
-  const digits = text.slice(0, exponentOffset).replace('.', '')
-  return `0.${'0'.repeat(exponent - 1)}${digits}`
+  const digits = text.slice(sign.length, exponentOffset).replace('.', '')
+  return `${sign}0.${'0'.repeat(exponent - 1)}${digits}`
 }
 
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] }
@@ -84,6 +94,9 @@ function copyTemplateAst(ast: TemplateAst): TemplateAst {
   for (let node = pending.pop(); node; node = pending.pop()) {
     switch (node.kind) {
       case 'literal':
+        break
+      case 'unary':
+        node.operand = copyNode(node.operand)
         break
       case 'binary':
         node.left = copyNode(node.left)

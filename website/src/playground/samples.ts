@@ -68,6 +68,19 @@ export const samples: readonly [Sample, ...Sample[]] = [
     },
   },
   {
+    id: 'negative',
+    name: '음수와 부호 반전',
+    description: '단항 -로 감소량과 음수 소수 표시하기',
+    input: {
+      source: [
+        "변화량: ${-GET('metric', 'drop')}",
+        "보정 후: ${GET('metric', 'value') - -GET('metric', 'drop')}",
+        '오차: ${-0.0000001}',
+      ].join('\n'),
+      context: JSON.stringify({ metric: { value: 120, drop: 15 } }, null, 2),
+    },
+  },
+  {
     id: 'precision',
     name: '큰 정수와 소수',
     description: '안전 정수 범위를 넘는 값 확인하기',
@@ -93,6 +106,13 @@ export const quickReference = [
     name: '표현식 삽입',
     description: '템플릿 중괄호 안의 표현식을 평가해 문자열에 삽입합니다.',
     example: '합계: ${4 + 6}',
+  },
+  {
+    notation: '-',
+    name: '부호 반전',
+    description:
+      '숫자의 부호를 바꿉니다. 연달아 쓰려면 -(-1)처럼 괄호로 감쌉니다.',
+    example: "${-GET('metric', 'drop')}",
   },
   {
     notation: 'GET',

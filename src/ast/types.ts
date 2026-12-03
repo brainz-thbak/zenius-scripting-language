@@ -1,10 +1,11 @@
-import type { BinaryOperator } from '../operators.js'
+import type { BinaryOperator, UnaryOperator } from '../operators.js'
 
 export type {
   ArithmeticOperator,
   BinaryOperator,
   EqualityOperator,
   OrderingOperator,
+  UnaryOperator,
 } from '../operators.js'
 
 export interface SourceSpan {
@@ -19,6 +20,13 @@ export type LiteralValue = string | NumericValue | boolean | null
 interface LiteralAst {
   readonly kind: 'literal'
   readonly value: LiteralValue
+  readonly span: SourceSpan
+}
+
+interface UnaryAst {
+  readonly kind: 'unary'
+  readonly operator: UnaryOperator
+  readonly operand: ExpressionAst
   readonly span: SourceSpan
 }
 
@@ -45,7 +53,12 @@ export interface CallAst {
   readonly span: SourceSpan
 }
 
-export type ExpressionAst = LiteralAst | BinaryAst | ConditionalAst | CallAst
+export type ExpressionAst =
+  | LiteralAst
+  | UnaryAst
+  | BinaryAst
+  | ConditionalAst
+  | CallAst
 
 export type TemplatePart =
   | { readonly kind: 'text'; readonly value: string }

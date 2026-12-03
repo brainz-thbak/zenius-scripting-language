@@ -10,4 +10,5 @@ export type {
   SourceSpan,
   TemplateAst,
   TemplatePart,
+  UnaryOperator,
 } from './types.js'

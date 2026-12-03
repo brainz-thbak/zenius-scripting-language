@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { evaluateExpression } from '../src/evaluator/index.js'
 import {
+  ZslInvalidArithmeticOperandTypeError,
   ZslInvalidNumberFormatError,
   ZslUnknownFunctionError,
   ZslValidationError,
@@ -28,6 +29,20 @@ describe('evaluateExpression', () => {
     ...literalCases,
     { name: 'addition', input: '1 + 2', expected: 3 },
     { name: 'subtraction', input: '7 - 3', expected: 4 },
+    { name: 'negative integer', input: '-1', expected: -1 },
+    { name: 'negative decimal', input: '-1.005', expected: -1.005 },
+    {
+      name: 'unary minus before multiplication',
+      input: '-2 * 3',
+      expected: -6,
+    },
+    { name: 'subtracting a negative', input: '1 - -2', expected: 3 },
+    { name: 'negated group', input: '-(-1)', expected: 1 },
+    {
+      name: 'negative big integer',
+      input: '-9007199254740993',
+      expected: -9007199254740993n,
+    },
     { name: 'multiplication', input: '3 * 4', expected: 12 },
     { name: 'division', input: '8 / 2', expected: 4 },
     { name: 'precedence', input: '1 + 2 * 3', expected: 7 },
@@ -271,6 +286,20 @@ describe('evaluateExpression', () => {
       }),
     )
   })
+
+  // 단항 `-`의 피연산자가 숫자가 아니면 피연산자 범위에 산술 피연산자 타입 오류를 보고한다.
+  it.each([
+    { input: "-'a'", span: { start: 1, end: 4 } },
+    { input: '-true', span: { start: 1, end: 5 } },
+  ])('rejects a non-numeric unary operand in $input', ({ input, span }) => {
+    const evaluate = () => evaluateExpression(parseExpression(input))
+    expect(evaluate).toThrow(ZslInvalidArithmeticOperandTypeError)
+    expect(evaluate).toThrow(
+      expect.objectContaining({
+        issues: [expect.objectContaining({ kind: 'validation', span })],
+      }),
+    )
+  })
 })
 
 describe('GET', () => {
@@ -460,14 +489,26 @@ describe('GET', () => {
     )
   })
 
-  // 경로 끝의 값에는 문자열, 불리언, null과 유한한 숫자만 허용한다.
+  // 컨텍스트의 bigint는 크기와 관계없이 bigint로 반환하고 부호 반전도 bigint로 계산한다.
+  it.each([
+    { input: "GET('event', 'id')", expected: 9007199254740993n },
+    { input: "GET('event', 'delta')", expected: 5n },
+    { input: "GET('event', 'delta') == 5", expected: true },
+    { input: "-GET('event', 'id')", expected: -9007199254740993n },
+  ])('returns a context bigint for $input', ({ input, expected }) => {
+    const bigintContext = { event: { id: 9007199254740993n, delta: 5n } }
+    expect(evaluateExpression(parseExpression(input), bigintContext)).toBe(
+      expected,
+    )
+  })
+
+  // 경로 끝의 값에는 문자열, 불리언, null, 유한한 숫자와 bigint만 허용한다.
   // 이 범위 밖의 값을 조회하면 전체 호출 범위에 검사 오류를 보고한다.
   it.each([
     { label: 'object', value: {} },
     { label: 'array', value: [] },
     { label: 'Date', value: new Date('2024-01-02T03:04:05.000Z') },
     { label: 'function', value: () => 1 },
-    { label: 'bigint', value: 1n },
     { label: 'symbol', value: Symbol() },
     { label: 'NaN', value: Number.NaN },
     { label: 'Infinity', value: Number.POSITIVE_INFINITY },

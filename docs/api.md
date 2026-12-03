@@ -27,7 +27,7 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 
 ## 평가
 
-`evaluate(context?)`는 컴파일할 때 이스케이프를 처리한 텍스트와 각 표현식의 문자열 결과를 원문 순서대로 이어 붙인다. 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 컨텍스트의 키는 `GET`과 `EXIST`가 조회할 경로의 첫 이름이다. 표현식에서 참조할 데이터가 없으면 컨텍스트를 생략할 수 있다. 표현식의 평가 규칙을 충족하지 못하면 템플릿 원문 기준 소스 범위를 담은 `ZslValidationError`를 던진다. [Expression 클래스](../src/expression/expression.ts) · [평가 인터페이스](../src/expression/types.ts) · [언어 명세](language.md)
+`evaluate(context?)`는 컴파일할 때 이스케이프를 처리한 텍스트와 각 표현식의 문자열 결과를 원문 순서대로 이어 붙인다. 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 컨텍스트의 키는 `GET`과 `EXIST`가 조회할 경로의 첫 이름이다. 표현식에서 참조할 데이터가 없으면 컨텍스트를 생략하거나 `undefined`를 전달할 수 있으며, 이 경우 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 표현식의 평가 규칙을 충족하지 못하면 템플릿 원문 기준 소스 범위를 담은 `ZslValidationError`를 던진다. [Expression 클래스](../src/expression/expression.ts) · [평가 인터페이스](../src/expression/types.ts) · [언어 명세](language.md)
 
 `Expression`은 컴파일한 `ZSL` 인스턴스의 `maxOutputLength`를 사용한다. 다음 텍스트나 표현식 결과를 이어 붙이면 누적 길이가 한도를 초과하는 경우 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다.
 
@@ -62,6 +62,8 @@ const snapshot = zsl.compile('값: ${42}').getAstSnapshot()
 ```
 
 숫자 리터럴의 값은 `number | bigint`다. 소수점 없는 정수가 `Number.MAX_SAFE_INTEGER`를 초과하면 스냅샷에 `bigint`로 담긴다. 스냅샷에 `bigint`가 있으면 `JSON.stringify(snapshot)`은 `TypeError`를 던진다. JSON으로 직렬화할 때는 `JSON.stringify()`의 `replacer`로 `bigint`를 문자열로 바꿀 수 있다. [숫자 리터럴 규칙](language.md#리터럴)
+
+단항 `-` 표현식은 `{ kind: 'unary', operator: '-', operand, span }` 노드로 담긴다. 숫자 리터럴 앞의 `-`도 같은 노드다. 예를 들어 `${-1}`의 표현식 노드는 값이 `1`인 `literal` 노드를 `operand`로 가진 `unary` 노드이며, `span`은 `-`의 시작부터 피연산자의 끝까지(`{ start: 2, end: 4 }`)다. 괄호로 감싼 `${(-1)}`의 범위는 괄호를 포함한 `{ start: 2, end: 6 }`이다. [단항 `-` 연산자 ADR](adr/0014-unary-minus-operator.md)
 
 ## 오류와 진단
 

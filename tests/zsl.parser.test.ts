@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { SourceSpan } from '../src/ast/index.js'
 import {
+  ZslConsecutiveUnaryOperatorError,
   ZslSyntaxError,
   ZslUnknownFunctionError,
 } from '../src/exception/index.js'
@@ -118,7 +119,10 @@ describe('parseExpression', () => {
 
     expect(names.sort()).toEqual([...builtinFunctions.keys()].sort())
     for (const name of names) {
-      expect(parseExpression(`${name}()`)).toMatchObject({ kind: 'call', name })
+      expect(parseExpression(`${name}()`)).toMatchObject({
+        kind: 'call',
+        name,
+      })
     }
   })
 
@@ -269,6 +273,96 @@ describe('parseExpression', () => {
       right: { kind: 'literal', value: 3, span: { start: 11, end: 12 } },
       span: { start: 1, end: 12 },
     })
+  })
+
+  // 숫자 리터럴 앞의 `-`도 unary 노드로 담고, 범위는 `-`부터 피연산자 끝까지다.
+  it('parses a unary minus before a number literal as a unary node', () => {
+    expect(parseExpression('-1')).toEqual({
+      kind: 'unary',
+      operator: '-',
+      operand: { kind: 'literal', value: 1, span: { start: 1, end: 2 } },
+      span: { start: 0, end: 2 },
+    })
+  })
+
+  // 단항 `-`는 곱셈보다 먼저 묶이고, 이항 `-` 뒤의 단항 `-`는 오른쪽 피연산자가 된다.
+  it.each([
+    {
+      input: '-2 * 3',
+      expected: {
+        kind: 'binary',
+        operator: '*',
+        left: {
+          kind: 'unary',
+          operator: '-',
+          operand: { kind: 'literal', value: 2, span: { start: 1, end: 2 } },
+          span: { start: 0, end: 2 },
+        },
+        right: { kind: 'literal', value: 3, span: { start: 5, end: 6 } },
+        span: { start: 0, end: 6 },
+      },
+    },
+    {
+      input: '1 - -2',
+      expected: {
+        kind: 'binary',
+        operator: '-',
+        left: { kind: 'literal', value: 1, span: { start: 0, end: 1 } },
+        right: {
+          kind: 'unary',
+          operator: '-',
+          operand: { kind: 'literal', value: 2, span: { start: 5, end: 6 } },
+          span: { start: 4, end: 6 },
+        },
+        span: { start: 0, end: 6 },
+      },
+    },
+    {
+      input: '-(-1)',
+      expected: {
+        kind: 'unary',
+        operator: '-',
+        operand: {
+          kind: 'unary',
+          operator: '-',
+          operand: { kind: 'literal', value: 1, span: { start: 3, end: 4 } },
+          span: { start: 1, end: 5 },
+        },
+        span: { start: 0, end: 5 },
+      },
+    },
+  ])('groups the unary minus in $input', ({ input, expected }) => {
+    expect(parseExpression(input)).toEqual(expected)
+  })
+
+  // 단항 연산자 바로 뒤의 단항 연산자는 두 번째 연산자 범위에 전용 오류를 보고한다.
+  it.each([
+    { input: '- -1', span: { start: 2, end: 3 } },
+    { input: '--1', span: { start: 1, end: 2 } },
+  ])('rejects consecutive unary operators in $input', ({ input, span }) => {
+    expect(() => parseExpression(input)).toThrow(
+      ZslConsecutiveUnaryOperatorError,
+    )
+    expect(() => parseExpression(input)).toThrow(
+      expect.objectContaining({
+        code: 'CONSECUTIVE_UNARY_OPERATOR',
+        issues: [expect.objectContaining({ kind: 'syntax', span })],
+      }),
+    )
+  })
+
+  it('reports a missing operand after a lone unary minus', () => {
+    expect(() => parseExpression('-')).toThrow(
+      expect.objectContaining({
+        code: 'MISSING_OPERAND',
+        issues: [
+          expect.objectContaining({
+            kind: 'syntax',
+            span: { start: 1, end: 1 },
+          }),
+        ],
+      }),
+    )
   })
 
   it.each([
@@ -548,8 +642,8 @@ describe('parseExpression', () => {
     )
   })
 
-  // 부호 있는 숫자, 지수와 16진수, 대문자 키워드, 허용 범위 밖의 공백과 줄바꿈을 거부한다.
-  it.each(['-4', '1e3', '0x10', 'TRUE', '\u00a04', "'line\nfeed'"])(
+  // 지수와 16진수, 대문자 키워드, 허용 범위 밖의 공백과 줄바꿈을 거부한다.
+  it.each(['1e3', '0x10', 'TRUE', '\u00a04', "'line\nfeed'"])(
     'rejects %j outside the literal grammar',
     (input) => {
       expect(() => parseExpression(input)).toThrow(ZslSyntaxError)

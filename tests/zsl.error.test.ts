@@ -390,7 +390,7 @@ describe('ZSL errors', () => {
       type: ZslInvalidFunctionResultError,
       code: 'INVALID_FUNCTION_RESULT',
       message:
-        "'GET' 함수의 반환값은 문자열, 불리언, null 또는 유한한 숫자여야 합니다.",
+        "'GET' 함수의 반환값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.",
       span: { start: 2, end: 23 },
       details: { functionName: 'GET' },
     },

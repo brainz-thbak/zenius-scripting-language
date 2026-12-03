@@ -1,5 +1,11 @@
-import type { BinaryOperator, ExpressionAst, SourceSpan } from '../ast/index.js'
+import type {
+  BinaryOperator,
+  ExpressionAst,
+  SourceSpan,
+  UnaryOperator,
+} from '../ast/index.js'
 import {
+  ZslConsecutiveUnaryOperatorError,
   ZslExpectedArgumentDelimiterError,
   ZslMissingCallOpeningParenError,
   ZslMissingConditionalColonError,
@@ -22,6 +28,11 @@ interface PendingCall {
 type PendingExpression =
   | { readonly kind: 'group'; readonly start: number }
   | PendingCall
+  | {
+      readonly kind: 'unary'
+      readonly operator: UnaryOperator
+      readonly start: number
+    }
   | {
       readonly kind: 'binary'
       readonly operator: BinaryOperator
@@ -76,6 +87,19 @@ export function parseExpression(
         }
         case 'literal':
           expression = { kind: 'literal', value: token.value, span: token.span }
+          continue
+        case 'operator':
+          if (token.operator !== '-') {
+            throw new ZslMissingOperandError(token.span)
+          }
+          if (pending.at(-1)?.kind === 'unary') {
+            throw new ZslConsecutiveUnaryOperatorError(token.span)
+          }
+          pending.push({
+            kind: 'unary',
+            operator: token.operator,
+            start: token.span.start,
+          })
           continue
         case 'rightParen':
           // 피연산자를 기다리는 중에도 닫는 괄호는 빈 호출을 닫을 수 있다.
@@ -166,7 +190,14 @@ function reduceOperators(
 ): ExpressionAst {
   while (true) {
     const frame = pending.at(-1)
-    if (frame?.kind === 'binary') {
+    if (frame?.kind === 'unary') {
+      expression = {
+        kind: 'unary',
+        operator: frame.operator,
+        operand: expression,
+        span: { start: frame.start, end: expression.span.end },
+      }
+    } else if (frame?.kind === 'binary') {
       if (
         token.kind === 'operator' &&
         binaryOperatorPrecedence[frame.operator] <

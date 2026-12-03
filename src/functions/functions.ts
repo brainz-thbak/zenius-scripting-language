@@ -78,6 +78,7 @@ function get(
   if (
     typeof value === 'string' ||
     typeof value === 'boolean' ||
+    typeof value === 'bigint' ||
     (typeof value === 'number' && Number.isFinite(value))
   ) {
     return value

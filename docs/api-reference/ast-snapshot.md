@@ -20,6 +20,8 @@ getAstSnapshot(): TemplateAst
 
 스냅샷을 수정해도 원래 `Expression`의 평가와 다음 스냅샷에는 영향이 없다. 안전 정수 범위를 넘는 소수점 없는 리터럴은 `bigint`로 기록된다. 스냅샷을 JSON으로 직렬화할 때는 `replacer`에서 `bigint` 값을 문자열로 바꿀 수 있다.
 
+단항 `-` 표현식은 `{ kind: 'unary', operator: '-', operand, span }` 노드로 기록된다. 숫자 리터럴 앞의 `-`도 같다. `-1`은 값이 `1`인 `literal` 노드를 `operand`로 가진 `unary` 노드이며, `span`은 `-`의 시작부터 피연산자의 끝까지다. 단항 표현식을 괄호로 감싸면 다른 노드와 같이 `span`에 양쪽 괄호가 포함된다. `${(-1)}`의 `unary` 노드 범위는 `{ start: 2, end: 6 }`이다.
+
 지원하지 않는 표현식 노드를 만나면 [`ZslUnsupportedExpressionNodeError`](error-codes.md#ast-스냅샷-오류)를 던진다.
 
 ## 예제
@@ -35,6 +37,19 @@ snapshot[1]
 //   kind: 'expression',
 //   expression: { kind: 'literal', value: 42, span: { start: 5, end: 7 } },
 // }
+
+const negative = new ZSL().compile('${-1}').getAstSnapshot()
+
+negative[0]
+// {
+//   kind: 'expression',
+//   expression: {
+//     kind: 'unary',
+//     operator: '-',
+//     operand: { kind: 'literal', value: 1, span: { start: 3, end: 4 } },
+//     span: { start: 2, end: 4 },
+//   },
+// }
 ```
 
 ## 관련 항목
@@ -42,3 +57,4 @@ snapshot[1]
 - [`Expression`](expression.md)
 - [`ZslIssue`](zsl-issue.md)
 - [리터럴](../language.md#리터럴)
+- [단항 `-` 연산자 ADR](../adr/0014-unary-minus-operator.md)

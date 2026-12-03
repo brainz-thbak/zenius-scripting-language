@@ -7,6 +7,9 @@ export function checkExpression(ast: ExpressionAst): void {
     switch (node.kind) {
       case 'literal':
         break
+      case 'unary':
+        pending.push(node.operand)
+        break
       case 'binary':
         pending.push(node.right, node.left)
         break

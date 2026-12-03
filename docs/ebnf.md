@@ -53,12 +53,14 @@ logical and = equality, { spacing, "&&", spacing, equality } ;
 equality = ordering, { spacing, ( "==" | "!=" ), spacing, ordering } ;
 ordering = sum, { spacing, ( "<" | "<=" | ">" | ">=" ), spacing, sum } ;
 sum = product, { spacing, ( "+" | "-" ), spacing, product } ;
-product = primary, { spacing, ( "*" | "/" ), spacing, primary } ;
+product = unary, { spacing, ( "*" | "/" ), spacing, unary } ;
+unary = "-", spacing, primary | primary ;
 primary = literal | call | "(", spacing, expression, spacing, ")" ;
 ```
 
 - `conditional`은 `null coalescing`으로 조건을 읽고, `?`와 `:`가 있으면 두 가지를 각각 `conditional`로 읽는다. 아래 규칙일수록 더 높은 우선순위의 연산을 읽는다.
 - `sum`은 `product` 하나로 시작하고, `+`나 `-` 뒤에 또 다른 `product`를 붙일 수 있다. `product`는 `*`나 `/`를 처리하므로 `1 + 2 * 3`을 읽을 때 `2 * 3`이 먼저 묶인다.
+- `product`는 `unary`를 `*`나 `/`로 묶고, `unary`는 `primary` 앞에 `-`를 한 번까지 붙일 수 있다. `-2 * 3`은 `(-2) * 3`으로 묶이고, `- -1`이나 `--1`처럼 단항 `-`를 연달아 쓰면 문법 오류가 난다.
 - `primary`는 리터럴, 함수 호출 또는 괄호로 감싼 표현식을 읽는다. 함수 호출의 각 인자와 괄호로 감싼 표현식에는 `expression` 규칙을 다시 적용한다. `(1 + 2) * 3`에서는 괄호 안의 덧셈이 먼저 묶인다.
 - 같은 우선순위의 이항 연산이 반복되면 파서는 왼쪽부터 묶는다. `8 / 4 / 2`는 `(8 / 4) / 2`로 읽는다. 이 결합 방향은 EBNF의 관련 주석에 명시돼 있다.
 

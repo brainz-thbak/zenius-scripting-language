@@ -129,6 +129,22 @@ export class ZslMissingOperandError extends ZslSyntaxError {
   }
 }
 
+export class ZslConsecutiveUnaryOperatorError extends ZslSyntaxError {
+  override readonly name = 'ZslConsecutiveUnaryOperatorError'
+  override readonly code = 'CONSECUTIVE_UNARY_OPERATOR'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'syntax',
+        message:
+          '단항 연산자를 연속해서 사용할 수 없습니다. -(-1)처럼 괄호를 사용하세요.',
+        span,
+      },
+    ])
+  }
+}
+
 export class ZslMissingGroupClosingParenError extends ZslSyntaxError {
   override readonly name = 'ZslMissingGroupClosingParenError'
   override readonly code = 'MISSING_GROUP_CLOSING_PAREN'
