@@ -41,7 +41,7 @@ CONTAINS(path, value)
 ## 예제
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const template = new ZSL().compile(
   "${CONTAINS(event::ips, '192.0.2.2') ? '감시 대상' : '일반'}",

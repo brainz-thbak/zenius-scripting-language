@@ -46,7 +46,7 @@ JOIN(path, separator)
 IP 목록이 없을 수 있으면 `EXIST`로 먼저 확인한다. [`EXIST`](exist.md)
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const template = new ZSL().compile(
   "IP: ${EXIST(event::ips) ? JOIN(event::ips, ', ') : '없음'}",

@@ -35,7 +35,7 @@ interface ZslIssue<
 0으로 나누는 오류에서 분모를 가리키는 진단을 읽는다.
 
 ```ts
-import { ZSL, ZslValidationError, type ZslIssue } from '@zenius/zsl'
+import { ZSL, ZslValidationError, type ZslIssue } from '@rnd2/zsl'
 
 const source = '${12 / 0}'
 

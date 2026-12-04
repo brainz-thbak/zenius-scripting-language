@@ -38,7 +38,7 @@ EXIST(path)
 저장된 `null`과 경로 누락을 구분한다. `ip`에 `null`이 저장된 경우에도 `있음`을 출력한다.
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const template = new ZSL().compile(
   "IP 속성: ${EXIST(event::source::ip) ? '있음' : '없음'}",

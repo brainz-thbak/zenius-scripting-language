@@ -42,7 +42,7 @@ abstract class ZslError<Issue extends ZslIssue = ZslIssue> extends Error {
 ## 예제
 
 ```ts
-import { ZSL, ZslError } from '@zenius/zsl'
+import { ZSL, ZslError } from '@rnd2/zsl'
 
 try {
   new ZSL().compile('${12 / 0}').evaluate()
@@ -57,7 +57,7 @@ try {
 하위 클래스의 타입 매개변수로 사용자 정의 진단 속성을 유지할 수 있다.
 
 ```ts
-import { ZslError, type ZslIssue } from '@zenius/zsl'
+import { ZslError, type ZslIssue } from '@rnd2/zsl'
 
 interface FieldIssue extends ZslIssue<'validation'> {
   readonly field: string

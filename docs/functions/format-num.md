@@ -48,7 +48,7 @@ FORMAT_NUM(number, pattern)
 ## 예제
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const message = zsl.compile(

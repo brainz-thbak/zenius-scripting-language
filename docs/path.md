@@ -79,7 +79,7 @@ CONTAINS(contextKey::propertyName::..., value)
 이벤트의 심각도와 출발지 IP를 템플릿에 삽입한다. 담당자가 없거나 값이 `null`이면 `미지정`을 출력한다.
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const context = {
@@ -102,7 +102,7 @@ console.log(recordId.evaluate({ event: { id: 9007199254740993n } })) // ID: 9007
 저장된 `null`과 경로 누락을 구분하려면 `EXIST`를 사용한다. `ip`에 `null`이 저장된 경우에도 `있음`을 출력한다.
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const template = new ZSL().compile(
   "IP 속성: ${EXIST(event::source::ip) ? '있음' : '없음'}",
@@ -116,7 +116,7 @@ console.log(template.evaluate({ event: { source: {} } })) // IP 속성: 없음
 출발지 IP 목록의 개수와 목록을 출력하고 특정 IP가 있는지 확인한다. IP 목록이 없으면 `없음`을 출력한다.
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const ips = zsl.compile(

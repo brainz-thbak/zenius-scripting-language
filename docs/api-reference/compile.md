@@ -31,7 +31,7 @@ compile(source: string): Expression
 ## 예제
 
 ```ts
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const expression = zsl.compile('합계: ${4 + 6}')

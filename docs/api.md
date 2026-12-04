@@ -1,6 +1,6 @@
 # 공개 API
 
-패키지 `@zenius/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslIssue`, `ZslOptions`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
+패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslIssue`, `ZslOptions`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
 
 각 공개 항목의 시그니처, 매개변수, 반환값과 예제는 [API 레퍼런스](api-reference/index.md)에서 확인한다.
 
@@ -32,7 +32,7 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 `Expression`은 컴파일한 `ZSL` 인스턴스의 `maxOutputLength`를 사용한다. 다음 텍스트나 표현식 결과를 이어 붙이면 누적 길이가 한도를 초과하는 경우 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다. 이 한도는 표현식 안의 각 `+` 문자열 연결 결과에도 적용된다. `JOIN` 목록 연산의 결과에도 적용된다. 연결 결과가 한도를 넘으면 최종 출력 길이와 관계없이 그 자리에서 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다.
 
 ```ts
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const expression = zsl.compile('test: {${4 + event::severity}}')

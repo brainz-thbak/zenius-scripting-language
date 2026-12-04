@@ -1,4 +1,4 @@
-import { type Expression, ZSL, ZslError, type ZslIssue } from '@zenius/zsl'
+import { type Expression, ZSL, ZslError, type ZslIssue } from '@rnd2/zsl'
 
 type ParsedContext =
   | { kind: 'valid'; value: Record<string, unknown> }

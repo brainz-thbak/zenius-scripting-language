@@ -25,7 +25,7 @@ interface ZslOptions {
 입력 한도만 지정하고 출력에는 기본 한도를 사용한다.
 
 ```ts
-import { ZSL, type ZslOptions } from '@zenius/zsl'
+import { ZSL, type ZslOptions } from '@rnd2/zsl'
 
 const options: ZslOptions = { maxInputLength: 512 }
 const zsl = new ZSL(options)

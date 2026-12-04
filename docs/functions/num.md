@@ -51,7 +51,7 @@ NUM(value)
 경로를 조회할 수 없으면 `null`이 되므로, 필드가 빠질 수 있으면 인자 안에서 `??`로 대체값을 준다.
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const message = zsl.compile(

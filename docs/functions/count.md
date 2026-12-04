@@ -38,7 +38,7 @@ COUNT(path)
 ## 예제
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const template = new ZSL().compile(
   "${EXIST(event::ips) ? 'IP ' + COUNT(event::ips) + '개' : 'IP 없음'}",

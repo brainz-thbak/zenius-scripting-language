@@ -29,7 +29,7 @@ getAstSnapshot(): TemplateAst
 ## 예제
 
 ```ts
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const snapshot = new ZSL().compile('값: ${42}').getAstSnapshot()
 

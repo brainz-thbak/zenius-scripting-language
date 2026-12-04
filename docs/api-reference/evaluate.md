@@ -29,7 +29,7 @@ evaluate(context?: Readonly<Record<string, unknown>>): string
 같은 템플릿에 다른 이벤트 데이터를 넣어 평가한다.
 
 ```ts
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const expr = new ZSL().compile('심각도: ${event::severity ?? 0}')
 

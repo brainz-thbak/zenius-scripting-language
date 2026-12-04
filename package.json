@@ -1,5 +1,5 @@
 {
-  "name": "@zenius/zsl",
+  "name": "@rnd2/zsl",
   "version": "0.1.0",
   "description": "A secure, restricted expression language for Zenius products.",
   "type": "module",

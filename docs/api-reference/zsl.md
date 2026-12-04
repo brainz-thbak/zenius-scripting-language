@@ -25,7 +25,7 @@ constructor(options?: ZslOptions)
 ## 예제
 
 ```ts
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL({ maxInputLength: 256, maxOutputLength: 128 })
 

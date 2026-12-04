@@ -3,7 +3,7 @@
 [`ZSL.compile()`](compile.md)이 반환하는 컴파일된 템플릿의 타입이다. 패키지에서 `import type`으로 가져온다.
 
 ```ts
-import type { Expression } from '@zenius/zsl'
+import type { Expression } from '@rnd2/zsl'
 ```
 
 ## 메서드
@@ -20,7 +20,7 @@ import type { Expression } from '@zenius/zsl'
 ## 예제
 
 ```ts
-import { ZSL, type Expression } from '@zenius/zsl'
+import { ZSL, type Expression } from '@rnd2/zsl'
 
 const greeting: Expression = new ZSL().compile('안녕하세요, ${user::name}님.')
 

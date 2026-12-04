@@ -400,7 +400,7 @@ new ZSL({ maxOutputLength: 5 }).compile("${'abc' + 'def'}").evaluate()
 `UNSUPPORTED_EXPRESSION_NODE`. `ZslError<never>`를 상속한다. `getAstSnapshot()`이 지원하지 않는 종류의 표현식 노드를 만나면 이 오류를 던진다. 생성자는 인자를 받지 않고 `issues`는 빈 배열이다.
 
 ```ts
-import { ZslUnsupportedExpressionNodeError } from '@zenius/zsl'
+import { ZslUnsupportedExpressionNodeError } from '@rnd2/zsl'
 
 const error = new ZslUnsupportedExpressionNodeError()
 console.log(error.code) // 'UNSUPPORTED_EXPRESSION_NODE'

@@ -28,7 +28,7 @@ left ?? right
 ## 예제
 
 ```js
-import { ZSL } from '@zenius/zsl'
+import { ZSL } from '@rnd2/zsl'
 
 const zsl = new ZSL()
 const assignee = zsl.compile("담당자: ${event::assignee ?? '미지정'}")
