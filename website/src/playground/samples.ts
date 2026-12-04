@@ -20,9 +20,14 @@ export const samples: readonly [Sample, ...Sample[]] = [
         '서비스: ${service::name}',
         "상태: ${service::healthy ? '정상' : '점검 필요'}",
         '응답 시간: ${service::latencyMs ?? 0} ms',
+        '심각도: ${severityLabel::(FORMAT_NUM(event::severity, "#")) ?? \'알 수 없음\'}',
       ].join('\n'),
       context: JSON.stringify(
-        { service: { name: 'API Gateway', healthy: false, latencyMs: 240 } },
+        {
+          service: { name: 'API Gateway', healthy: false, latencyMs: 240 },
+          event: { severity: 6 },
+          severityLabel: { '6': '위험', '5': '주의' },
+        },
         null,
         2,
       ),
