@@ -6,7 +6,19 @@ export function readOwnValue(target: unknown, key: string): unknown {
   if (target === null || typeof target !== 'object') {
     return undefined
   }
-  const descriptor = findOwnPropertyDescriptor(target, key)
+  return readDataValue(findOwnPropertyDescriptor(target, key))
+}
+
+// 배열 인덱스는 정확한 키로만 조회한다. ASCII 숫자 키는 NFC 정규화로 바뀌지 않으므로 결과는 readOwnValue와 같다.
+// 없는 인덱스마다 NFC 후보를 찾으면 빈 칸이 많은 배열에서 키 열거가 길이의 제곱으로 늘어난다.
+export function readOwnIndex(
+  target: readonly unknown[],
+  index: number,
+): unknown {
+  return readDataValue(Object.getOwnPropertyDescriptor(target, index))
+}
+
+function readDataValue(descriptor: PropertyDescriptor | undefined): unknown {
   return descriptor && Object.hasOwn(descriptor, 'value')
     ? descriptor.value
     : undefined

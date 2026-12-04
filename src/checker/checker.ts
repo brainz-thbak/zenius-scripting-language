@@ -33,6 +33,9 @@ export function checkExpression(ast: ExpressionAst): void {
       case 'exist':
         pending.push(node.path)
         break
+      case 'list':
+        pending.push(...node.args, node.path)
+        break
     }
   }
 }

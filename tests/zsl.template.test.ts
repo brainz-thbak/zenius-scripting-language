@@ -1135,6 +1135,33 @@ describe('ZSL templates', () => {
     expect(expression.getAstSnapshot()).toEqual(expected)
   })
 
+  // 스냅샷의 목록 연산 경로와 인자를 수정해도 원본 평가와 다시 얻은 스냅샷은 바뀌지 않는다.
+  it('isolates list operation paths and arguments from evaluation', () => {
+    const source = "${JOIN(event::ips, ', ')}|${COUNT(event::ips)}"
+    const expression = zsl.compile(source)
+    const expected = zsl.compile(source).getAstSnapshot()
+    const [join, , count] = expression.getAstSnapshot()
+    assert(
+      join?.kind === 'expression' && join.expression.kind === 'list',
+      'Expected a JOIN list operation',
+    )
+    assert(
+      count?.kind === 'expression' && count.expression.kind === 'list',
+      'Expected a COUNT list operation',
+    )
+    const separator = join.expression.args[0]
+    const name = join.expression.path.segments[1]
+    assert(separator?.kind === 'literal', 'Expected a literal separator')
+    assert(name?.kind === 'name', 'Expected a named path segment')
+
+    expect(Reflect.set(separator, 'value', '/')).toBe(true)
+    expect(Reflect.set(name, 'name', 'missing')).toBe(true)
+    expect(Reflect.set(count.expression.args, 'length', 1)).toBe(true)
+
+    expect(expression.evaluate({ event: { ips: ['a', 'b'] } })).toBe('a, b|2')
+    expect(expression.getAstSnapshot()).toEqual(expected)
+  })
+
   // 스냅샷의 unary 피연산자를 수정해도 원본 평가와 다시 얻은 스냅샷은 바뀌지 않는다.
   it('isolates unary operand nodes from evaluation', () => {
     const source = '${-2}'

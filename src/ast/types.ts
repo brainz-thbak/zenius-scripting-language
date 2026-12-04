@@ -78,6 +78,23 @@ interface ExistAst {
   readonly span: SourceSpan
 }
 
+// args는 경로를 뺀 나머지 인자다. 파서는 이름마다 정해진 인자 수의 노드만 만든다.
+export type ListAst =
+  | {
+      readonly kind: 'list'
+      readonly name: 'COUNT'
+      readonly path: PathAst
+      readonly args: readonly []
+      readonly span: SourceSpan
+    }
+  | {
+      readonly kind: 'list'
+      readonly name: 'JOIN' | 'CONTAINS'
+      readonly path: PathAst
+      readonly args: readonly [ExpressionAst]
+      readonly span: SourceSpan
+    }
+
 export type ExpressionAst =
   | LiteralAst
   | UnaryAst
@@ -86,6 +103,7 @@ export type ExpressionAst =
   | CallAst
   | PathAst
   | ExistAst
+  | ListAst
 
 export type TemplatePart =
   | { readonly kind: 'text'; readonly value: string }

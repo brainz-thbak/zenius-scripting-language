@@ -4,6 +4,7 @@ export type {
   CallAst,
   EqualityOperator,
   ExpressionAst,
+  ListAst,
   LiteralValue,
   NumericValue,
   OrderingOperator,

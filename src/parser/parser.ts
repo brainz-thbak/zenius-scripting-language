@@ -1,6 +1,7 @@
 import type {
   BinaryOperator,
   ExpressionAst,
+  ListAst,
   PathAst,
   PathSegmentAst,
   SourceSpan,
@@ -11,6 +12,7 @@ import {
   ZslExpectedArgumentDelimiterError,
   ZslExpectedPathArgumentError,
   ZslExpectedPathSegmentError,
+  ZslInvalidArgumentCountError,
   ZslMissingCallOpeningParenError,
   ZslMissingConditionalColonError,
   ZslMissingGroupClosingParenError,
@@ -29,8 +31,13 @@ interface PendingCall {
   readonly args: ExpressionAst[]
 }
 
-// EXIST는 등록 함수가 아니다. 인자를 평가하지 않고 경로 하나를 받는 전용 구문이다.
+// EXIST와 목록 연산은 등록 함수가 아니다. 첫 인자로 경로 하나를 받고 그 경로를 값으로 평가하지 않는 전용 구문이다.
 const existKeyword = 'EXIST'
+const listOperationNames: ReadonlySet<string> = new Set<ListAst['name']>([
+  'COUNT',
+  'JOIN',
+  'CONTAINS',
+])
 
 interface PendingPath {
   readonly start: number
@@ -131,6 +138,7 @@ export function parseExpression(
           }
           if (
             token.name !== existKeyword &&
+            !listOperationNames.has(token.name) &&
             !builtinFunctions.has(token.name)
           ) {
             throw new ZslUnknownFunctionError(token.name, token.span)
@@ -208,10 +216,13 @@ export function parseExpression(
       }
       pending.pop()
       const span = { start: frame.start, end: token.span.end }
-      expression =
-        frame.name === existKeyword
-          ? toExist(frame.args, span)
-          : { kind: 'call', name: frame.name, args: frame.args, span }
+      if (frame.name === existKeyword) {
+        expression = toExist(frame.args, span)
+      } else if (isListOperationName(frame.name)) {
+        expression = toList(frame.name, frame.args, span)
+      } else {
+        expression = { kind: 'call', name: frame.name, args: frame.args, span }
+      }
       continue
     }
     if (expression === undefined) {
@@ -286,14 +297,52 @@ function toExist(
   if (path === undefined) {
     throw new ZslExpectedPathArgumentError(span)
   }
-  // 괄호로 감싼 경로는 범위가 첫 구간보다 앞에서 시작한다.
-  if (path.kind !== 'path' || path.span.start !== path.segments[0].span.start) {
-    throw new ZslExpectedPathArgumentError(path.span)
-  }
+  requireBarePath(path)
   if (extra !== undefined) {
     throw new ZslExpectedPathArgumentError(extra.span)
   }
   return { kind: 'exist', path, span }
+}
+
+function isListOperationName(name: string): name is ListAst['name'] {
+  return listOperationNames.has(name)
+}
+
+// 인자 수 오류보다 첫 인자가 경로인지를 먼저 확인한다.
+function toList(
+  name: ListAst['name'],
+  args: readonly ExpressionAst[],
+  span: SourceSpan,
+): ListAst {
+  const [path, ...rest] = args
+  if (path !== undefined) {
+    requireBarePath(path, name)
+    const [argument] = rest
+    if (name === 'COUNT' && rest.length === 0) {
+      return { kind: 'list', name, path, args: [], span }
+    }
+    if (name !== 'COUNT' && argument !== undefined && rest.length === 1) {
+      return { kind: 'list', name, path, args: [argument], span }
+    }
+  }
+  throw new ZslInvalidArgumentCountError(
+    {
+      functionName: name,
+      expectedArguments: name === 'COUNT' ? 1 : 2,
+      actualArguments: args.length,
+    },
+    span,
+  )
+}
+
+// 괄호로 감싼 경로는 범위가 첫 구간보다 앞에서 시작한다.
+function requireBarePath(
+  node: ExpressionAst,
+  syntaxName?: string,
+): asserts node is PathAst {
+  if (node.kind !== 'path' || node.span.start !== node.segments[0].span.start) {
+    throw new ZslExpectedPathArgumentError(node.span, syntaxName)
+  }
 }
 
 function reduceOperators(

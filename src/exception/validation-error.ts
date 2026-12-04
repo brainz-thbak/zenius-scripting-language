@@ -201,6 +201,38 @@ export class ZslInvalidPathResultError extends ZslValidationError {
   }
 }
 
+export class ZslInvalidListTargetError extends ZslValidationError {
+  override readonly name = 'ZslInvalidListTargetError'
+  override readonly code = 'INVALID_LIST_TARGET'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message: '목록 연산의 경로 값은 배열이어야 합니다.',
+        span,
+      },
+    ])
+  }
+}
+
+export class ZslInvalidListItemError extends ZslValidationError {
+  override readonly name = 'ZslInvalidListItemError'
+  override readonly code = 'INVALID_LIST_ITEM'
+  readonly index: number
+
+  constructor({ index }: { index: number }, span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message: `목록의 ${index}번 항목은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.`,
+        span,
+      },
+    ])
+    this.index = index
+  }
+}
+
 export class ZslInvalidConditionTypeError extends ZslValidationError {
   override readonly name = 'ZslInvalidConditionTypeError'
   override readonly code = 'INVALID_CONDITION_TYPE'

@@ -164,16 +164,20 @@ export class ZslExpectedPathSegmentError extends ZslSyntaxError {
 export class ZslExpectedPathArgumentError extends ZslSyntaxError {
   override readonly name = 'ZslExpectedPathArgumentError'
   override readonly code = 'EXPECTED_PATH_ARGUMENT'
+  readonly syntaxName: string
 
-  constructor(span: SourceSpan) {
+  constructor(span: SourceSpan, syntaxName = 'EXIST') {
     super([
       {
         kind: 'syntax',
         message:
-          "'EXIST'에는 경로 하나만 전달할 수 있습니다. EXIST(event::severity)처럼 사용하세요.",
+          syntaxName === 'EXIST'
+            ? "'EXIST'에는 경로 하나만 전달할 수 있습니다. EXIST(event::severity)처럼 사용하세요."
+            : `'${syntaxName}'의 첫 인자는 괄호로 감싸지 않은 경로여야 합니다. ${syntaxName}(event::ips${syntaxName === 'COUNT' ? '' : ', ...'})처럼 사용하세요.`,
         span,
       },
     ])
+    this.syntaxName = syntaxName
   }
 }
 

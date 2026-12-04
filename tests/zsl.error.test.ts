@@ -14,6 +14,8 @@ import {
   ZslInvalidArithmeticOperandTypeError,
   ZslInvalidComparisonOperandTypeError,
   ZslInvalidConditionTypeError,
+  ZslInvalidListItemError,
+  ZslInvalidListTargetError,
   ZslInvalidLogicalOperandTypeError,
   ZslInvalidNumberValueError,
   ZslInvalidPathKeyTypeError,
@@ -209,6 +211,14 @@ describe('ZSL errors', () => {
       span: { start: 6, end: 13 },
     },
     {
+      input: "COUNT('a')",
+      type: ZslExpectedPathArgumentError,
+      code: 'EXPECTED_PATH_ARGUMENT',
+      message:
+        "'COUNT'의 첫 인자는 괄호로 감싸지 않은 경로여야 합니다. COUNT(event::ips)처럼 사용하세요.",
+      span: { start: 6, end: 9 },
+    },
+    {
       input: 'unknown@',
       type: ZslUnexpectedCharacterError,
       code: 'UNEXPECTED_CHARACTER',
@@ -388,6 +398,23 @@ describe('ZSL errors', () => {
       message:
         '경로의 값은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.',
       span: { start: 2, end: 14 },
+    },
+    {
+      input: 'COUNT(event::value)',
+      type: ZslInvalidListTargetError,
+      code: 'INVALID_LIST_TARGET',
+      message: '목록 연산의 경로 값은 배열이어야 합니다.',
+      span: { start: 8, end: 20 },
+    },
+    {
+      input: "JOIN(event::items, ',')",
+      type: ZslInvalidListItemError,
+      code: 'INVALID_LIST_ITEM',
+      message:
+        '목록의 0번 항목은 문자열, 불리언, null, 유한한 숫자 또는 bigint여야 합니다.',
+      span: { start: 7, end: 19 },
+      details: { index: 0 },
+      context: { event: { items: [{}] } },
     },
     {
       input: '1 ? 2 : 3',

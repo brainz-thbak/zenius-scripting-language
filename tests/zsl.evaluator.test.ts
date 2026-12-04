@@ -655,6 +655,152 @@ describe('EXIST', () => {
   )
 })
 
+describe('list operations', () => {
+  const ips = { event: { ips: ['192.0.2.1', '192.0.2.2'] } }
+
+  it.each([
+    { input: 'COUNT(event::ips)', context: ips, expected: 2 },
+    {
+      input: "JOIN(event::ips, ', ')",
+      context: ips,
+      expected: '192.0.2.1, 192.0.2.2',
+    },
+    {
+      input: "CONTAINS(event::ips, '192.0.2.2')",
+      context: ips,
+      expected: true,
+    },
+    {
+      input: 'COUNT(event::ips)',
+      context: { event: { ips: [] } },
+      expected: 0,
+    },
+    {
+      input: "JOIN(event::ips, ', ')",
+      context: { event: { ips: [] } },
+      expected: '',
+    },
+    {
+      input: "JOIN(event::tags, '/')",
+      context: { event: { tags: ['a', null, 1] } },
+      expected: 'a/null/1',
+    },
+    {
+      input: "CONTAINS(event::ids, '1')",
+      context: { event: { ids: [1, 2] } },
+      expected: false,
+    },
+    {
+      input: 'CONTAINS(event::ids, 9007199254740993)',
+      context: { event: { ids: [9007199254740993n] } },
+      expected: true,
+    },
+    {
+      input: 'COUNT(event::users)',
+      context: { event: { users: [{ name: 'a' }] } },
+      expected: 1,
+    },
+    {
+      input: "JOIN(event::tags, '-')",
+      // biome-ignore lint/suspicious/noSparseArray: 빈 칸은 null 항목으로 읽는다.
+      context: { event: { tags: [, 'x'] } },
+      expected: 'null-x',
+    },
+    {
+      input: "EXIST(event::ips) ? JOIN(event::ips, ', ') : '-'",
+      context: { event: {} },
+      expected: '-',
+    },
+  ])('evaluates $input', ({ input, context, expected }) => {
+    expect(evaluateExpression(parseExpression(input), context)).toBe(expected)
+  })
+
+  it.each([
+    { label: 'a string', event: { ips: 'a' } },
+    { label: 'a stored null', event: { ips: null } },
+    { label: 'a missing property', event: {} },
+  ])('reports INVALID_LIST_TARGET at the path for $label', ({ event }) => {
+    const ast = parseExpression('COUNT(event::ips)')
+
+    expect(() => evaluateExpression(ast, { event })).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_LIST_TARGET',
+        issues: [expect.objectContaining({ span: { start: 6, end: 16 } })],
+      }),
+    )
+  })
+
+  it.each([
+    {
+      input: "JOIN(event::items, ', ')",
+      items: [{ name: 'a' }],
+      index: 0,
+      span: { start: 5, end: 17 },
+    },
+    {
+      input: 'CONTAINS(event::items, 1)',
+      items: [1, {}],
+      index: 1,
+      span: { start: 9, end: 21 },
+    },
+    {
+      input: 'CONTAINS(event::items, 1)',
+      items: [{}, 1],
+      index: 0,
+      span: { start: 9, end: 21 },
+    },
+  ])(
+    'reports INVALID_LIST_ITEM at index $index for $input',
+    ({ input, items, index, span }) => {
+      const ast = parseExpression(input)
+
+      expect(() => evaluateExpression(ast, { event: { items } })).toThrow(
+        expect.objectContaining({
+          code: 'INVALID_LIST_ITEM',
+          index,
+          issues: [expect.objectContaining({ span })],
+        }),
+      )
+    },
+  )
+
+  it('reports a non-string JOIN separator at the argument', () => {
+    const ast = parseExpression('JOIN(event::ips, 1)')
+
+    expect(() => evaluateExpression(ast, ips)).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_ARGUMENT_TYPE',
+        functionName: 'JOIN',
+        issues: [expect.objectContaining({ span: { start: 17, end: 18 } })],
+      }),
+    )
+  })
+
+  it.each([
+    { label: 'a joined result', items: ['aaaa', 'bbbb'], limit: 7 },
+    {
+      label: 'an item before a later invalid item',
+      items: ['AB', {}],
+      limit: 1,
+    },
+  ])('stops JOIN at the output limit for $label', ({ items, limit }) => {
+    const ast = parseExpression("JOIN(event::items, ', ')")
+
+    expect(() => evaluateExpression(ast, { event: { items } }, limit)).toThrow(
+      expect.objectContaining({ code: 'OUTPUT_LENGTH_LIMIT_EXCEEDED' }),
+    )
+  })
+
+  it('skips accessor items without invoking their getters', () => {
+    const getter = vi.fn(() => 'a')
+    const items = Object.defineProperty(['x', 'y'], '0', { get: getter })
+    const ast = parseExpression("JOIN(event::items, ',')")
+
+    expect(evaluateExpression(ast, { event: { items } })).toBe('null,y')
+    expect(getter).not.toHaveBeenCalled()
+  })
+})
+
 describe('FORMAT_DATE', () => {
   it.each([
     [

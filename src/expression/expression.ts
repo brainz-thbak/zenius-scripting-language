@@ -101,6 +101,14 @@ function copyTemplateAst(ast: TemplateAst): TemplateAst {
       case 'exist':
         node.path = copyNode(node.path)
         break
+      case 'list':
+        node.path = copyNode(node.path)
+        if (node.name === 'COUNT') {
+          node.args = []
+        } else {
+          node.args = [copyNode(node.args[0])]
+        }
+        break
       default: {
         const _unhandled: never = node
         throw new ZslUnsupportedExpressionNodeError()

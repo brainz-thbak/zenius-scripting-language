@@ -3,18 +3,26 @@ import type {
   CallAst,
   EqualityOperator,
   ExpressionAst,
+  ListAst,
   LiteralValue,
   NumericValue,
   OrderingOperator,
   PathAst,
   SourceSpan,
 } from '../ast/index.js'
-import { readOwnValue, toLookupResult } from '../context/lookup.js'
+import {
+  readOwnIndex,
+  readOwnValue,
+  toLookupResult,
+} from '../context/lookup.js'
 import {
   ZslDivisionByZeroError,
+  ZslInvalidArgumentTypeError,
   ZslInvalidArithmeticOperandTypeError,
   ZslInvalidComparisonOperandTypeError,
   ZslInvalidConditionTypeError,
+  ZslInvalidListItemError,
+  ZslInvalidListTargetError,
   ZslInvalidLogicalOperandTypeError,
   ZslInvalidPathKeyTypeError,
   ZslInvalidPathResultError,
@@ -49,11 +57,17 @@ const orderingOperations: Readonly<
   '>=': (left, right) => left >= right,
 }
 
+type PathNode = Extract<ExpressionAst, { kind: 'path' | 'exist' | 'list' }>
+
+// node는 경로 조회를 시작한 노드다. 경로 끝에서 값을 돌려줄지, 존재 여부를 돌려줄지, 목록 연산을 이어갈지 정한다.
 interface PathWalk {
-  readonly path: PathAst
-  readonly exist: boolean
+  readonly node: PathNode
   index: number
   target: unknown
+}
+
+function pathOf(node: PathNode): PathAst {
+  return node.kind === 'path' ? node : node.path
 }
 
 type PendingOperation =
@@ -101,6 +115,11 @@ type PendingOperation =
       argumentSpan: SourceSpan
     }
   | { readonly kind: 'pathKey'; readonly walk: PathWalk }
+  | {
+      readonly kind: 'listArgument'
+      readonly node: Extract<ListAst, { name: 'JOIN' | 'CONTAINS' }>
+      readonly target: readonly unknown[]
+    }
 
 // maxOutputLength를 주면 문자열 연결 결과의 길이도 그 한도로 제한한다.
 export function evaluateExpression(
@@ -248,7 +267,7 @@ export function evaluateExpression(
       }
       case 'pathKey': {
         const { walk } = frame
-        const segment = walk.path.segments[walk.index]
+        const segment = pathOf(walk.node).segments[walk.index]
         if (typeof value !== 'string') {
           throw new ZslInvalidPathKeyTypeError(segment.span)
         }
@@ -261,6 +280,22 @@ export function evaluateExpression(
             : descendToValue(next.expression, pending, context)
         break
       }
+      case 'listArgument': {
+        const { node, target } = frame
+        const argumentSpan = node.args[0].span
+        if (node.name === 'JOIN') {
+          if (typeof value !== 'string') {
+            throw new ZslInvalidArgumentTypeError(
+              { functionName: node.name, expectedType: 'string' },
+              argumentSpan,
+            )
+          }
+          value = joinListItems(target, value, node.path.span, maxOutputLength)
+          break
+        }
+        value = containsListItem(target, value, node.path.span)
+        break
+      }
     }
   }
   return value
@@ -268,27 +303,92 @@ export function evaluateExpression(
 
 type PathStep =
   | { readonly kind: 'value'; readonly value: LiteralValue }
-  | { readonly kind: 'key'; readonly expression: ExpressionAst }
+  | { readonly kind: 'expression'; readonly expression: ExpressionAst }
 
-// 구간을 앞에서부터 조회한다. 계산 구간을 만나면 pathKey를 쌓고 그 표현식을 돌려준다.
+// 구간을 앞에서부터 조회한다. 계산 구간이나 목록 연산의 인자를 만나면 프레임을 쌓고 평가할 표현식을 돌려준다.
 function continuePath(walk: PathWalk, pending: PendingOperation[]): PathStep {
-  const { segments } = walk.path
+  const path = pathOf(walk.node)
+  const { segments } = path
   for (; walk.index < segments.length; walk.index++) {
     const segment = segments[walk.index]
     if (segment.kind === 'computed') {
       pending.push({ kind: 'pathKey', walk })
-      return { kind: 'key', expression: segment.expression }
+      return { kind: 'expression', expression: segment.expression }
     }
     walk.target = readOwnValue(walk.target, segment.name)
   }
-  if (walk.exist) {
-    return { kind: 'value', value: walk.target !== undefined }
+
+  const { node, target } = walk
+  switch (node.kind) {
+    case 'exist':
+      return { kind: 'value', value: target !== undefined }
+    case 'list': {
+      if (!Array.isArray(target)) {
+        throw new ZslInvalidListTargetError(path.span)
+      }
+      if (node.name === 'COUNT') {
+        return { kind: 'value', value: target.length }
+      }
+      pending.push({ kind: 'listArgument', node, target })
+      return { kind: 'expression', expression: node.args[0] }
+    }
+    case 'path': {
+      const value = toLookupResult(target)
+      if (value === undefined) {
+        throw new ZslInvalidPathResultError(path.span)
+      }
+      return { kind: 'value', value }
+    }
   }
-  const value = toLookupResult(walk.target)
-  if (value === undefined) {
-    throw new ZslInvalidPathResultError(walk.path.span)
+}
+
+// 항목은 경로의 최종값과 같은 규칙으로 읽는다. 빈 칸과 접근자 항목은 null이다.
+function readListItem(
+  target: readonly unknown[],
+  index: number,
+  span: SourceSpan,
+): LiteralValue {
+  const item = toLookupResult(readOwnIndex(target, index))
+  if (item === undefined) {
+    throw new ZslInvalidListItemError({ index }, span)
   }
-  return { kind: 'value', value }
+  return item
+}
+
+// 항목을 읽을 때마다 이어 붙여, 출력 한도를 넘는 순간 뒤 항목을 읽지 않고 중단한다.
+function joinListItems(
+  target: readonly unknown[],
+  separator: string,
+  span: SourceSpan,
+  maxOutputLength: number | undefined,
+): string {
+  let result = ''
+  for (let index = 0; index < target.length; index++) {
+    if (index > 0) {
+      result = joinWithinOutputLimit(result, separator, maxOutputLength)
+    }
+    const item = readListItem(target, index, span)
+    result = joinWithinOutputLimit(result, renderValue(item), maxOutputLength)
+  }
+  return result
+}
+
+// 모든 항목을 검사한 뒤 비교해, 오류 여부가 일치하는 항목의 위치에 따라 달라지지 않게 한다.
+// 항목을 모아 두지 않고 두 번 읽는다. 빈 칸이 많은 큰 배열에서도 길이만큼 메모리를 쓰지 않는다.
+function containsListItem(
+  target: readonly unknown[],
+  expected: LiteralValue,
+  span: SourceSpan,
+): boolean {
+  for (let index = 0; index < target.length; index++) {
+    readListItem(target, index, span)
+  }
+  for (let index = 0; index < target.length; index++) {
+    if (valuesEqual(readListItem(target, index, span), expected)) {
+      return true
+    }
+  }
+  return false
 }
 
 function descendToValue(
@@ -327,12 +427,9 @@ function descendToValue(
         break
       }
       case 'path':
-      case 'exist': {
-        const path = node.kind === 'path' ? node : node.path
-        const next = continuePath(
-          { path, exist: node.kind === 'exist', index: 0, target: context },
-          pending,
-        )
+      case 'exist':
+      case 'list': {
+        const next = continuePath({ node, index: 0, target: context }, pending)
         if (next.kind === 'value') {
           return next.value
         }

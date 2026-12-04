@@ -535,6 +535,68 @@ describe('parseExpression', () => {
     })
   })
 
+  it('parses a list operation with a path and its remaining argument', () => {
+    expect(parseExpression("JOIN(event::ips, ', ')")).toEqual({
+      kind: 'list',
+      name: 'JOIN',
+      path: {
+        kind: 'path',
+        segments: [
+          { kind: 'name', name: 'event', span: { start: 5, end: 10 } },
+          { kind: 'name', name: 'ips', span: { start: 12, end: 15 } },
+        ],
+        span: { start: 5, end: 15 },
+      },
+      args: [{ kind: 'literal', value: ', ', span: { start: 17, end: 21 } }],
+      span: { start: 0, end: 22 },
+    })
+    expect(parseExpression('COUNT(event::ips)')).toMatchObject({
+      kind: 'list',
+      name: 'COUNT',
+      args: [],
+    })
+  })
+
+  it.each([
+    {
+      input: "COUNT('a')",
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 6, end: 9 },
+    },
+    {
+      input: "JOIN((event::ips), ', ')",
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 5, end: 17 },
+    },
+    {
+      input: "JOIN('x')",
+      code: 'EXPECTED_PATH_ARGUMENT',
+      span: { start: 5, end: 8 },
+    },
+    {
+      input: 'COUNT()',
+      code: 'INVALID_ARGUMENT_COUNT',
+      span: { start: 0, end: 7 },
+    },
+    {
+      input: 'JOIN(event::ips)',
+      code: 'INVALID_ARGUMENT_COUNT',
+      span: { start: 0, end: 16 },
+    },
+    {
+      input: "CONTAINS(event::ips, 'a', 'b')",
+      code: 'INVALID_ARGUMENT_COUNT',
+      span: { start: 0, end: 30 },
+    },
+  ])('reports $code for list operation $input', ({ input, code, span }) => {
+    expect(() => parseExpression(input)).toThrow(
+      expect.objectContaining({
+        code,
+        issues: [expect.objectContaining({ span })],
+      }),
+    )
+  })
+
   // 경로는 단항 -보다 먼저 묶이고, 렉서는 ::를 조건 연산자의 :와 구분한다.
   it('binds a path before unary minus and next to a conditional colon', () => {
     expect(parseExpression('-event::delta * 2')).toMatchObject({

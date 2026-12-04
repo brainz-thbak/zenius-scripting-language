@@ -34,6 +34,8 @@ export {
   ZslInvalidConditionTypeError,
   ZslInvalidDateFormatError,
   ZslInvalidDateValueError,
+  ZslInvalidListItemError,
+  ZslInvalidListTargetError,
   ZslInvalidLogicalOperandTypeError,
   ZslInvalidNumberFormatError,
   ZslInvalidNumberValueError,
