@@ -36,6 +36,7 @@ export {
   ZslInvalidDateValueError,
   ZslInvalidLogicalOperandTypeError,
   ZslInvalidNumberFormatError,
+  ZslInvalidNumberValueError,
   ZslInvalidPathKeyTypeError,
   ZslInvalidPathResultError,
   ZslInvalidTimeZoneError,

@@ -748,6 +748,93 @@ describe('FORMAT_DATE', () => {
   })
 })
 
+describe('DATE', () => {
+  it.each([
+    ["DATE('2026-11-27T05:30:00Z')", 1795757400000],
+    ["DATE('2026-11-27T05:30:00Z') == DATE('2026-11-27T14:30:00+09:00')", true],
+    ["DATE('2026-11-27T06:00:00Z') - DATE('2026-11-27T05:30:00Z')", 1800000],
+  ])('evaluates %s', (input, expected) => {
+    expect(evaluateExpression(parseExpression(input))).toBe(expected)
+  })
+
+  it.each([
+    ["'2026-02-29T05:30:00Z'", 'INVALID_DATE_VALUE'],
+    ['1795757400000', 'INVALID_ARGUMENT_TYPE'],
+    ['null', 'INVALID_ARGUMENT_TYPE'],
+  ])('reports DATE(%s) as %s at the argument', (argument, code) => {
+    const start = 'DATE('.length
+    expect(() =>
+      evaluateExpression(parseExpression(`DATE(${argument})`)),
+    ).toThrow(
+      expect.objectContaining({
+        code,
+        issues: [
+          expect.objectContaining({
+            kind: 'validation',
+            span: { start, end: start + argument.length },
+          }),
+        ],
+      }),
+    )
+  })
+})
+
+describe('NUM', () => {
+  it.each([
+    ['42', 42],
+    ['-5', -5],
+    ['+5', 5],
+    ['007', 7],
+    ['1.5e3', 1500],
+    ['1E-7', 0.0000001],
+    [' 42\n', 42],
+    ['9007199254740991', 9007199254740991],
+    ['9007199254740992', 9007199254740992n],
+    ['-9007199254740993', -9007199254740993n],
+  ])('converts %j', (value, expected) => {
+    expect(
+      evaluateExpression(parseExpression(`NUM(${JSON.stringify(value)})`)),
+    ).toBe(expected)
+  })
+
+  it.each([
+    ['NUM(42)', {}, 42],
+    ['NUM(event::n)', { event: { n: 9007199254740993n } }, 9007199254740993n],
+    ["NUM('42') > 5", {}, true],
+  ])('evaluates %s', (input, context, expected) => {
+    expect(evaluateExpression(parseExpression(input), context)).toBe(expected)
+  })
+
+  it.each([
+    ["'1,234'", 'INVALID_NUMBER_VALUE'],
+    ["'1.'", 'INVALID_NUMBER_VALUE'],
+    ["'.5'", 'INVALID_NUMBER_VALUE'],
+    ["'0x10'", 'INVALID_NUMBER_VALUE'],
+    ["'--5'", 'INVALID_NUMBER_VALUE'],
+    ["''", 'INVALID_NUMBER_VALUE'],
+    ["'  '", 'INVALID_NUMBER_VALUE'],
+    ["'1e400'", 'INVALID_NUMBER_VALUE'],
+    ["'Infinity'", 'INVALID_NUMBER_VALUE'],
+    ['true', 'INVALID_ARGUMENT_TYPE'],
+    ['null', 'INVALID_ARGUMENT_TYPE'],
+  ])('reports NUM(%s) as %s at the argument', (argument, code) => {
+    const start = 'NUM('.length
+    expect(() =>
+      evaluateExpression(parseExpression(`NUM(${argument})`)),
+    ).toThrow(
+      expect.objectContaining({
+        code,
+        issues: [
+          expect.objectContaining({
+            kind: 'validation',
+            span: { start, end: start + argument.length },
+          }),
+        ],
+      }),
+    )
+  })
+})
+
 describe('FORMAT_NUM', () => {
   it.each([
     ['1234567890123.1', '# ????/????', '1234567890123    1/10  '],

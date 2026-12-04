@@ -4,8 +4,10 @@ import {
   ZslUnknownFunctionError,
 } from '../exception/index.js'
 import type { ZslContext } from '../expression/index.js'
+import { date } from './date.js'
 import { formatDate } from './format-date.js'
 import { formatNum } from './format-num.js'
+import { num } from './num.js'
 
 export interface EvaluatedArgument {
   readonly value: LiteralValue
@@ -26,6 +28,8 @@ interface BuiltinFunction {
 export const builtinFunctions: ReadonlyMap<string, BuiltinFunction> = new Map([
   ['FORMAT_NUM', { argumentCount: 2, evaluate: formatNum }],
   ['FORMAT_DATE', { argumentCount: 3, evaluate: formatDate }],
+  ['NUM', { argumentCount: 1, evaluate: num }],
+  ['DATE', { argumentCount: 1, evaluate: date }],
 ])
 
 export function resolveCall(call: CallAst): EvaluateFunction {

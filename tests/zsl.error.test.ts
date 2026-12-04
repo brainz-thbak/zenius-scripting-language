@@ -15,6 +15,7 @@ import {
   ZslInvalidComparisonOperandTypeError,
   ZslInvalidConditionTypeError,
   ZslInvalidLogicalOperandTypeError,
+  ZslInvalidNumberValueError,
   ZslInvalidPathKeyTypeError,
   ZslInvalidPathResultError,
   ZslInvalidSourceTypeError,
@@ -365,6 +366,13 @@ describe('ZSL errors', () => {
       message: "'FORMAT_NUM' 함수의 인자는 문자열 타입이어야 합니다.",
       span: { start: 16, end: 21 },
       details: { functionName: 'FORMAT_NUM', expectedType: 'string' },
+    },
+    {
+      input: "NUM('1,234')",
+      type: ZslInvalidNumberValueError,
+      code: 'INVALID_NUMBER_VALUE',
+      message: 'NUM의 인자는 유한한 10진 숫자를 나타내는 문자열이어야 합니다.',
+      span: { start: 6, end: 13 },
     },
     {
       input: 'event::(1)',

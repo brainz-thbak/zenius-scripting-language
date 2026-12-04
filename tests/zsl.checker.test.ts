@@ -4,26 +4,29 @@ import { ZslValidationError } from '../src/exception/index.js'
 import { parseExpression } from '../src/parser/index.js'
 
 describe('checkExpression', () => {
-  it.each(['FORMAT_NUM()', 'FORMAT_NUM(1)', "FORMAT_NUM(1, '0', '0')"])(
-    'reports an arity error for the entire %s call',
-    (call) => {
-      const prefix = 'true ? 1 : '
-      const ast = parseExpression(prefix + call)
-      const check = () => checkExpression(ast)
+  it.each([
+    'FORMAT_NUM()',
+    'FORMAT_NUM(1)',
+    "FORMAT_NUM(1, '0', '0')",
+    'NUM()',
+    "DATE('a', 'b')",
+  ])('reports an arity error for the entire %s call', (call) => {
+    const prefix = 'true ? 1 : '
+    const ast = parseExpression(prefix + call)
+    const check = () => checkExpression(ast)
 
-      expect(check).toThrow(ZslValidationError)
-      expect(check).toThrow(
-        expect.objectContaining({
-          issues: [
-            expect.objectContaining({
-              kind: 'validation',
-              span: { start: prefix.length, end: prefix.length + call.length },
-            }),
-          ],
-        }),
-      )
-    },
-  )
+    expect(check).toThrow(ZslValidationError)
+    expect(check).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            kind: 'validation',
+            span: { start: prefix.length, end: prefix.length + call.length },
+          }),
+        ],
+      }),
+    )
+  })
 
   it.each([
     { args: "'2026-11-27T05:30:00Z', 'yyyy-MM-dd'", actualArguments: 2 },

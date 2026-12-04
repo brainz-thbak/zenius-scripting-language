@@ -79,6 +79,22 @@ export class ZslUnformattableNumberError extends ZslValidationError {
   }
 }
 
+export class ZslInvalidNumberValueError extends ZslValidationError {
+  override readonly name = 'ZslInvalidNumberValueError'
+  override readonly code = 'INVALID_NUMBER_VALUE'
+
+  constructor(span: SourceSpan) {
+    super([
+      {
+        kind: 'validation',
+        message:
+          'NUM의 인자는 유한한 10진 숫자를 나타내는 문자열이어야 합니다.',
+        span,
+      },
+    ])
+  }
+}
+
 export class ZslInvalidDateValueError extends ZslValidationError {
   override readonly name = 'ZslInvalidDateValueError'
   override readonly code = 'INVALID_DATE_VALUE'
@@ -88,7 +104,7 @@ export class ZslInvalidDateValueError extends ZslValidationError {
       {
         kind: 'validation',
         message:
-          'FORMAT_DATE의 첫 인자는 Z 또는 UTC 오프셋이 포함된 유효한 ISO 날짜·시간이어야 합니다.',
+          '날짜·시간 인자는 Z 또는 UTC 오프셋이 포함된 유효한 ISO 날짜·시간이어야 합니다.',
         span,
       },
     ])

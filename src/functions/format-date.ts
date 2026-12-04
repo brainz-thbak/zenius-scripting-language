@@ -57,7 +57,7 @@ function readString(arg: EvaluatedArgument): string {
   return arg.value
 }
 
-function parseInstant(value: string): number | undefined {
+export function parseInstant(value: string): number | undefined {
   const match = isoDateTimePattern.exec(value)
   if (match === null) {
     return undefined
