@@ -68,6 +68,28 @@ export const samples: readonly [Sample, ...Sample[]] = [
     },
   },
   {
+    id: 'conversion',
+    name: '문자열 값 비교',
+    description: 'NUM과 DATE로 문자열 숫자와 시각을 비교하고 계산하기',
+    input: {
+      source: [
+        "탐지 규모: ${NUM(alert::count) >= 100 ? '대량' : '일반'}",
+        '처리 시간: ${(DATE(alert::closedAt) - DATE(alert::openedAt)) / 60000}분',
+      ].join('\n'),
+      context: JSON.stringify(
+        {
+          alert: {
+            count: '250',
+            openedAt: '2026-11-27T14:30:00+09:00',
+            closedAt: '2026-11-27T05:45:00Z',
+          },
+        },
+        null,
+        2,
+      ),
+    },
+  },
+  {
     id: 'negative',
     name: '음수와 부호 반전',
     description: '단항 -로 감소량과 음수 소수 표시하기',
@@ -163,6 +185,21 @@ export const quickReference = [
     description: '날짜와 시간을 지정한 시간대와 서식으로 표시합니다.',
     example:
       "${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}",
+  },
+  {
+    notation: 'NUM',
+    name: '숫자 변환',
+    description:
+      '숫자를 나타내는 문자열을 숫자로 바꿉니다. 숫자는 그대로 반환합니다.',
+    example: "${NUM('42') > 5}",
+  },
+  {
+    notation: 'DATE',
+    name: '날짜 변환',
+    description:
+      'ISO 날짜·시간 문자열을 UTC 에포크 밀리초 숫자로 바꿔 비교와 시간 차 계산에 씁니다.',
+    example:
+      "${DATE('2026-11-27T05:30:00Z') == DATE('2026-11-27T14:30:00+09:00')}",
   },
   {
     notation: '? :',
