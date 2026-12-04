@@ -230,9 +230,17 @@ zsl.compile("${FORMAT_NUM(stats::value, '0')}").evaluate({
 })
 ```
 
+### ZslInvalidNumberValueError
+
+`INVALID_NUMBER_VALUE`. `NUM`의 문자열 인자가 [문자열 형식](../functions/num.md#문자열-형식)에 맞지 않거나 변환한 값이 유한하지 않다. 생성자는 인자의 `span`을 받는다.
+
+```ts
+zsl.compile("${NUM('1,234')}").evaluate()
+```
+
 ### ZslInvalidDateValueError
 
-`INVALID_DATE_VALUE`. `FORMAT_DATE`의 첫 인자가 [입력 형식](../functions/format-date.md#호출-형식)에 맞는 유효한 날짜·시간이 아니다. 생성자는 첫 번째 인자의 `span`을 받는다.
+`INVALID_DATE_VALUE`. `FORMAT_DATE`의 첫 인자 또는 `DATE`의 인자가 [입력 형식](../functions/format-date.md#호출-형식)에 맞는 유효한 날짜·시간이 아니다. 생성자는 첫 번째 인자의 `span`을 받는다.
 
 ```ts
 zsl
