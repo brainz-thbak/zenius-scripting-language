@@ -119,10 +119,13 @@ zsl.compile('${event :: severity}')
 
 ### ZslExpectedPathArgumentError
 
-`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니다. 진단 범위는 경로가 아닌 첫 인자이고, 인자가 없으면 `EXIST(...)` 전체다.
+`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니거나, 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니다. 진단 범위는 경로가 아닌 첫 인자이고, `EXIST`에 인자가 없으면 `EXIST(...)` 전체다. 목록 연산은 인자 수 오류보다 이 오류를 먼저 보고한다.
+
+생성자는 `span` 뒤에 선택 인자 `syntaxName: string`을 받는다. 오류가 난 구문 이름이며 기본값은 `'EXIST'`다. 같은 이름의 속성에서 읽을 수 있다.
 
 ```ts
 zsl.compile("${EXIST('event', 'severity')}")
+zsl.compile("${COUNT('a')}")
 ```
 
 ### ZslMissingGroupClosingParenError
@@ -187,11 +190,11 @@ new ZslValidationError([])
 
 ### ZslInvalidArgumentTypeError
 
-`INVALID_ARGUMENT_TYPE`. 평가한 인자가 내장 함수가 요구하는 타입에 해당하지 않는다.
+`INVALID_ARGUMENT_TYPE`. 평가한 인자가 내장 함수가 요구하는 타입에 해당하지 않는다. `JOIN` 목록 연산의 구분자가 문자열이 아닐 때도 `functionName: 'JOIN'`, `expectedType: 'string'`으로 보고한다.
 
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 
-- `functionName: string`은 함수 이름이다.
+- `functionName: string`은 함수 또는 목록 연산의 이름이다.
 - `expectedType: 'string' | 'number' | 'boolean'`은 필요한 인자 타입이다. `FORMAT_NUM`에서 `'number'`는 유한한 `number`와 `bigint`를 포함한다.
 
 ```ts
@@ -200,11 +203,11 @@ zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 
 ### ZslInvalidArgumentCountError
 
-`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 진단 범위는 호출 전체다.
+`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 진단 범위는 호출 전체다.
 
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 
-- `functionName: string`은 함수 이름이다.
+- `functionName: string`은 함수 또는 목록 연산의 이름이다.
 - `expectedArguments: number`는 필요한 인자 수다.
 - `actualArguments: number`는 실제 인자 수다.
 
@@ -284,6 +287,28 @@ zsl.compile('${event::(1)}').evaluate()
 zsl.compile('${event::value}').evaluate({ event: { value: {} } })
 ```
 
+### ZslInvalidListTargetError
+
+`INVALID_LIST_TARGET`. 평가 중 목록 연산의 경로 값이 배열이 아니다. 경로를 조회할 수 없거나 값이 `null`인 경우도 포함된다. 진단 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
+
+```ts
+zsl.compile('${COUNT(event::ips)}').evaluate({ event: {} })
+```
+
+### ZslInvalidListItemError
+
+`INVALID_LIST_ITEM`. 평가 중 `JOIN`이나 `CONTAINS`가 읽은 항목이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 진단 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
+
+생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
+
+- `index: number`는 처음 발견한 허용되지 않는 항목의 인덱스다.
+
+```ts
+zsl
+  .compile("${JOIN(event::users, ', ')}")
+  .evaluate({ event: { users: [{ name: 'a' }] } })
+```
+
 ### ZslInvalidConditionTypeError
 
 `INVALID_CONDITION_TYPE`. 조건식의 조건을 평가한 값이 불리언이 아니다.
@@ -359,7 +384,7 @@ new ZSL({ maxInputLength: 1 }).compile('ab')
 
 ### ZslOutputLengthLimitExceededError
 
-`OUTPUT_LENGTH_LIMIT_EXCEEDED`. 평가 중 다음 텍스트나 표현식 결과를 이어 붙인 누적 길이, 또는 표현식 안의 `+` 문자열 연결 결과가 `maxOutputLength`를 초과한다.
+`OUTPUT_LENGTH_LIMIT_EXCEEDED`. 평가 중 다음 텍스트나 표현식 결과를 이어 붙인 누적 길이, 표현식 안의 `+` 문자열 연결 결과, 또는 `JOIN` 목록 연산의 결과가 `maxOutputLength`를 초과한다. `JOIN`은 결과를 출력하지 않아도 한도를 적용한다.
 
 ```ts
 new ZSL({ maxOutputLength: 2 }).compile('abc').evaluate()

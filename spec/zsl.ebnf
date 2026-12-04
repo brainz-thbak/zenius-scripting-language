@@ -22,12 +22,14 @@ ordering = sum, { spacing, ( "<" | "<=" | ">" | ">=" ), spacing, sum } ;
 sum = product, { spacing, ( "+" | "-" ), spacing, product } ;
 product = unary, { spacing, ( "*" | "/" | "%" ), spacing, unary } ;
 unary = "-", spacing, primary | primary ;
-primary = literal | path | exist | call | "(", spacing, expression, spacing, ")" ;
+primary = literal | path | exist | list operation | call | "(", spacing, expression, spacing, ")" ;
 (* 경로의 구간과 "::" 사이에는 공백을 둘 수 없다. 경로 구간 자리의 true, false, null은 같은 이름의 키다. *)
 path = path name, "::", path segment, { "::", path segment } ;
 path segment = path name | "(", spacing, expression, spacing, ")" ;
 path name = identifier | string | boolean | null ;
 exist = "EXIST", spacing, "(", spacing, path, spacing, ")" ;
+list operation = "COUNT", spacing, "(", spacing, path, spacing, ")"
+               | ( "JOIN" | "CONTAINS" ), spacing, "(", spacing, path, spacing, ",", spacing, expression, spacing, ")" ;
 call = builtin function, spacing, "(", spacing, [ arguments, spacing ], ")" ;
 builtin function = "FORMAT_NUM" | "FORMAT_DATE" | "NUM" | "DATE" ;
 arguments = expression, { spacing, ",", spacing, expression } ;
