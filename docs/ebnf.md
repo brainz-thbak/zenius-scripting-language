@@ -96,6 +96,6 @@ arguments = expression, { spacing, ",", spacing, expression } ;
 
 ## ZSL에서 사용하는 곳
 
-렉서와 파서는 EBNF의 규칙을 TypeScript로 구현한다. 예를 들어 `true + 1`은 문법에 따라 연산 노드로 묶을 수 있다. 평가기는 문자열이 없는 `+`의 양쪽 값이 숫자여야 한다는 언어 규칙에 따라 이 식을 거부한다. [언어 명세](language.md#사칙연산과-괄호)
+렉서와 파서는 EBNF의 규칙을 TypeScript로 구현한다. 예를 들어 `true + 1`은 문법에 따라 연산 노드로 묶을 수 있다. 평가기는 문자열이 없는 `+`의 양쪽 값이 숫자여야 한다는 언어 규칙에 따라 이 식을 거부한다. [`+` 연산자](operators/addition.md)
 
 EBNF 기호의 상세 정의는 ISO/IEC 14977의 4~6절에 있다. [ISO/IEC 14977 표준 페이지](https://www.iso.org/standard/26153.html) · [표준 PDF](https://www.open-std.org/jtc1/sc22/wg20/docs/n740-ebnf.pdf)
