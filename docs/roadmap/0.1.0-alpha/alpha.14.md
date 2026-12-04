@@ -9,8 +9,8 @@
 
 ## 구현 범위
 
-- 숫자 리터럴을 읽을 때 큰 정수의 값을 보존하는 표현을 정한다. 산술, AST 스냅샷과 `GET`이 반환하는 JavaScript `number`에 같은 표현을 적용할지도 결정한다. 값이나 타입 계약이 바뀌면 명세와 테스트에 반영한다. [렉서](../../src/lexer/lexer.ts) · [AST 타입](../../src/ast/types.ts) · [평가기](../../src/evaluator/evaluator.ts)
-- 템플릿 평가 결과에 작은 양의 소수를 현재 숫자 문법이 수용하는 표기로 렌더링한다. 렌더링한 결과를 새 표현식으로 컴파일해 값이 보존되는지 확인한다. [언어 명세](../language.md#리터럴) · [EBNF](../../spec/zsl.ebnf) · [템플릿 테스트](../../tests/zsl.template.test.ts)
+- 숫자 리터럴을 읽을 때 큰 정수의 값을 보존하는 표현을 정한다. 산술, AST 스냅샷과 `GET`이 반환하는 JavaScript `number`에 같은 표현을 적용할지도 결정한다. 값이나 타입 계약이 바뀌면 명세와 테스트에 반영한다. [렉서](../../../src/lexer/lexer.ts) · [AST 타입](../../../src/ast/types.ts) · [평가기](../../../src/evaluator/evaluator.ts)
+- 템플릿 평가 결과에 작은 양의 소수를 현재 숫자 문법이 수용하는 표기로 렌더링한다. 렌더링한 결과를 새 표현식으로 컴파일해 값이 보존되는지 확인한다. [언어 명세](../../language.md#리터럴) · [EBNF](../../../spec/zsl.ebnf) · [템플릿 테스트](../../../tests/zsl.template.test.ts)
 
 ## 확인 기준
 

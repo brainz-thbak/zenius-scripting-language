@@ -8,7 +8,7 @@ Excel 비교 사례의 기대값은 Microsoft 예제 통합 문서에 저장된 
 
 ## 결정
 
-- `FORMAT_NUM(number, pattern)`은 유한한 `number` 또는 `bigint`와 서식 문자열을 받아 문자열을 반환한다. 숫자 표시의 호환성 기준은 Microsoft 365 Excel의 `TEXT` 서식과 그 문자열 결과다. 이 ADR의 숫자 서식 범위를 alpha.17에 적용한다. [alpha.17 로드맵](../roadmap/alpha.17.md)
+- `FORMAT_NUM(number, pattern)`은 유한한 `number` 또는 `bigint`와 서식 문자열을 받아 문자열을 반환한다. 숫자 표시의 호환성 기준은 Microsoft 365 Excel의 `TEXT` 서식과 그 문자열 결과다. 이 ADR의 숫자 서식 범위를 alpha.17에 적용한다. [alpha.17 로드맵](../roadmap/0.1.0-alpha/alpha.17.md)
 - 기본 서식, 사용자 지정 서식, 로캘별 서식과 Excel이 허용하는 조합을 지원한다. 색상 같은 표시 지시자는 Excel `TEXT`가 받아들이는 형태로 수용하고, 반환 문자열에는 `TEXT`가 출력하는 문자만 넣는다. `@`가 들어 있는 텍스트 구역도 서식의 일부로 수용한다. [Excel 사용자 지정 숫자 서식](https://support.microsoft.com/en-us/excel/review-guidelines-for-customizing-a-number-format) · [Excel TEXT 함수](https://support.microsoft.com/en-us/excel/functions/text-function)
 - 로캘에 따라 Excel과 같은 방식으로 서식을 해석하고 문자열을 출력한다. ZSL의 기본 로캘은 `en-US`이며, 다른 지역 설정은 평가 설정으로 명시할 수 있어야 한다. 서식에 포함된 로캘과 숫자 체계 지시자는 Excel 규칙에 따라 해석한다. [Excel 숫자 서식 문법](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/300280fd-e4fe-4675-a924-4d383af48d3b) · [Excel 국제 서식 확장](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/8c82391e-f128-499a-80a1-734b8504f60e)
 - 유효하지 않은 서식의 오류는 두 번째 인자 범위를 가리킨다. 유효한 서식에 표시할 수 없는 숫자가 들어와 Excel `TEXT`가 오류를 내는 경우에는 첫 번째 인자 범위를 가리킨다.
@@ -56,7 +56,7 @@ Excel 공식 가이드의 자리표시자와 리터럴 사례도 적용한다. `
 
 ## 날짜 처리
 
-`FORMAT_DATE(value, pattern, timeZone)`은 `Z` 또는 UTC 오프셋이 포함된 ISO 8601 날짜·시간 문자열을 받는다. 입력이 가리키는 시각을 지정한 시간대로 변환한 뒤 출력 서식에 맞는 문자열을 반환한다. [alpha.18 로드맵](../roadmap/alpha.18.md)
+`FORMAT_DATE(value, pattern, timeZone)`은 `Z` 또는 UTC 오프셋이 포함된 ISO 8601 날짜·시간 문자열을 받는다. 입력이 가리키는 시각을 지정한 시간대로 변환한 뒤 출력 서식에 맞는 문자열을 반환한다. [alpha.18 로드맵](../roadmap/0.1.0-alpha/alpha.18.md)
 
 `FORMAT_DATE`에 Excel 일련번호를 넘기면 첫 번째 인자에서 타입 오류가 발생한다. `FORMAT_NUM`에 일련번호를 달력 날짜나 시각으로 변환하는 서식을 넘기면 두 번째 인자에서 서식 오류가 발생한다.
 

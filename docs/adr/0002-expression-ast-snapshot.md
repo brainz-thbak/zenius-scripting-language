@@ -11,4 +11,4 @@
 
 ## 관련 로드맵
 
-- [alpha.6 AST 조회와 테스트 구조](../roadmap/alpha.6.md)
+- [alpha.6 AST 조회와 테스트 구조](../roadmap/0.1.0-alpha/alpha.6.md)

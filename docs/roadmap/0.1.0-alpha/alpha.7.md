@@ -11,9 +11,9 @@
 
 ## 구현 범위
 
-- 렉서, 파서, 템플릿 컴파일러는 문법 오류 클래스를 사용한다. 함수 등록부와 평가기는 검사 또는 평가 실패에 해당하는 클래스를 사용한다. [문법 오류 클래스](../../src/exception/syntax-error.ts) · [검사와 평가 오류 클래스](../../src/exception/validation-error.ts)
-- 구체 오류 클래스는 고정 `code`와 상세 진단 메시지를 정의한다. 함수 오류는 `functionName`을 제공하며, 인자 수 오류는 `minimumArguments`와 `actualArguments`를 제공한다. [공개 오류 API](../api.md#오류와-진단)
-- ESM과 CommonJS 진입점에서 상위 클래스와 구체 클래스를 가져올 수 있다. [패키지 진입점](../../src/zsl/index.ts)
+- 렉서, 파서, 템플릿 컴파일러는 문법 오류 클래스를 사용한다. 함수 등록부와 평가기는 검사 또는 평가 실패에 해당하는 클래스를 사용한다. [문법 오류 클래스](../../../src/exception/syntax-error.ts) · [검사와 평가 오류 클래스](../../../src/exception/validation-error.ts)
+- 구체 오류 클래스는 고정 `code`와 상세 진단 메시지를 정의한다. 함수 오류는 `functionName`을 제공하며, 인자 수 오류는 `minimumArguments`와 `actualArguments`를 제공한다. [공개 오류 API](../../api.md#오류와-진단)
+- ESM과 CommonJS 진입점에서 상위 클래스와 구체 클래스를 가져올 수 있다. [패키지 진입점](../../../src/zsl/index.ts)
 
 ## 확인 기준
 
@@ -25,4 +25,4 @@
 | `1 / 0`이 든 표현식 구간 평가            | `ZslDivisionByZeroError`, `DIVISION_BY_ZERO`, 나누는 수의 소스 범위                           |
 | 구체 오류를 `instanceof ZslError`로 확인 | 문법 오류, 검사와 평가 오류, AST 스냅샷 오류에서 `true`                                       |
 
-구체 오류의 타입, 코드, 메시지, 소스 범위를 테스트한다. [오류 테스트](../../tests/zsl.error.test.ts)
+구체 오류의 타입, 코드, 메시지, 소스 범위를 테스트한다. [오류 테스트](../../../tests/zsl.error.test.ts)

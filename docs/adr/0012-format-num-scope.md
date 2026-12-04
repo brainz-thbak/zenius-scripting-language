@@ -1,6 +1,6 @@
 # 0012 FORMAT_NUM의 숫자 서식 범위
 
-이 ADR은 [ADR 0011](0011-excel-format-compatibility.md)의 `FORMAT_NUM` 서식 범위를 대체한다. [alpha.17 로드맵](../roadmap/alpha.17.md)의 `FORMAT_NUM`에 적용한다.
+이 ADR은 [ADR 0011](0011-excel-format-compatibility.md)의 `FORMAT_NUM` 서식 범위를 대체한다. [alpha.17 로드맵](../roadmap/0.1.0-alpha/alpha.17.md)의 `FORMAT_NUM`에 적용한다.
 
 ## 배경
 

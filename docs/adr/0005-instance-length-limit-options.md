@@ -22,4 +22,4 @@
 | `ZSL.config` 전역 설정               | 여러 호출부가 설정 상태를 공유한다. 정책 변경 시점과 테스트 간 상태 관리가 필요하다.           |
 | `compile()`·`evaluate()` 호출별 옵션 | 요청마다 한도가 달라질 때 적합하다. 같은 정책을 쓰는 호출에서도 한도를 반복해서 전달해야 한다. |
 
-[공개 API](../api.md) · [alpha.9 로드맵](../roadmap/alpha.9.md)
+[공개 API](../api.md) · [alpha.9 로드맵](../roadmap/0.1.0-alpha/alpha.9.md)

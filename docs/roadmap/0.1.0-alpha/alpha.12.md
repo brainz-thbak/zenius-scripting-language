@@ -9,8 +9,8 @@
 
 ## 구현 범위
 
-- 공개 진단이 AST의 소스 범위를 참조해 공유하지 않도록 오류 생성 경계에서 범위를 분리한다. 같은 `Expression`의 반복 평가에서 코드와 원문 범위를 검증한다. [공통 오류 클래스](../../src/exception/zsl-error.ts) · [오류 테스트](../../tests/zsl.error.test.ts)
-- 렉서가 `UNEXPECTED_CHARACTER`의 끝 위치를 계산할 때 결합 문자와 복합 이모지를 포함한 문자소 경계를 사용한다. 시작과 끝 위치는 템플릿 원문 기준 UTF-16 오프셋으로 반환한다. [렉서](../../src/lexer/lexer.ts) · [공개 오류 API](../api.md#오류와-진단) · [템플릿 테스트](../../tests/zsl.template.test.ts)
+- 공개 진단이 AST의 소스 범위를 참조해 공유하지 않도록 오류 생성 경계에서 범위를 분리한다. 같은 `Expression`의 반복 평가에서 코드와 원문 범위를 검증한다. [공통 오류 클래스](../../../src/exception/zsl-error.ts) · [오류 테스트](../../../tests/zsl.error.test.ts)
+- 렉서가 `UNEXPECTED_CHARACTER`의 끝 위치를 계산할 때 결합 문자와 복합 이모지를 포함한 문자소 경계를 사용한다. 시작과 끝 위치는 템플릿 원문 기준 UTF-16 오프셋으로 반환한다. [렉서](../../../src/lexer/lexer.ts) · [공개 오류 API](../../api.md#오류와-진단) · [템플릿 테스트](../../../tests/zsl.template.test.ts)
 
 ## 확인 기준
 

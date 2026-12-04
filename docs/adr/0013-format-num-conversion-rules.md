@@ -1,6 +1,6 @@
 # 0013 FORMAT_NUM의 배율, 분수와 길이 제한
 
-이 ADR은 [alpha.17 로드맵](../roadmap/alpha.17.md)의 `0%` 거부 기준을 대체한다. [ADR 0012](0012-format-num-scope.md)가 정한 허용 서식에 배율, 분수 변환, 길이와 오류 규칙을 적용한다.
+이 ADR은 [alpha.17 로드맵](../roadmap/0.1.0-alpha/alpha.17.md)의 `0%` 거부 기준을 대체한다. [ADR 0012](0012-format-num-scope.md)가 정한 허용 서식에 배율, 분수 변환, 길이와 오류 규칙을 적용한다.
 
 ## 배율과 표기
 

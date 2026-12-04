@@ -1,6 +1,6 @@
 # 0007 `GET` 컨텍스트의 소비처 책임
 
-이 ADR은 [ADR 0006](0006-get-proxy-trap-restriction.md)과 [alpha.10 로드맵](../roadmap/alpha.10.md)에 명시된 ZSL의 `Proxy` 트랩 차단 요구를 대체한다.
+이 ADR은 [ADR 0006](0006-get-proxy-trap-restriction.md)과 [alpha.10 로드맵](../roadmap/0.1.0-alpha/alpha.10.md)에 명시된 ZSL의 `Proxy` 트랩 차단 요구를 대체한다.
 
 ## 배경
 

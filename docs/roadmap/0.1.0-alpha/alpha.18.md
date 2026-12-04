@@ -9,12 +9,12 @@
 | 출력 서식   | `'yyyy-MM-dd HH:mm:ss.SSS'`             | `yyyy`, `MM`, `dd`, `HH`, `mm`, `ss`, `SSS`는 각각 연도, 월, 일, 24시간제 시, 분, 초, 밀리초다. 공백, `-`, `/`, `:`, `.`을 구분자로 쓸 수 있다.                        |
 | 출력 시간대 | `'UTC'`, `'Asia/Seoul'`                 | UTC 또는 IANA 시간대 이름을 지정한다. 입력 시각이 가리키는 같은 순간을 지정한 시간대의 날짜와 시각으로 표시한다.                                                       |
 
-호출부가 보유한 JavaScript `Date`는 ISO 문자열로 변환해 컨텍스트에 넣는다. 날짜 검증과 시간대 변환은 `FORMAT_DATE`에서 수행하고 평가기에는 문자열을 반환한다. [GET 반환값 ADR](../adr/0004-get-result-values.md)
+호출부가 보유한 JavaScript `Date`는 ISO 문자열로 변환해 컨텍스트에 넣는다. 날짜 검증과 시간대 변환은 `FORMAT_DATE`에서 수행하고 평가기에는 문자열을 반환한다. [GET 반환값 ADR](../../adr/0004-get-result-values.md)
 
 ## 구현 범위
 
-- EBNF와 내장 함수 등록 목록에 `FORMAT_DATE`를 추가한다. 인자 수가 다르면 호출 범위를, 인자 타입이나 날짜·서식·시간대 값이 잘못되면 해당 인자 범위를 오류에 표시한다. [EBNF](../../spec/zsl.ebnf) · [등록 함수](../../src/functions/functions.ts)
-- 함수 규격과 JavaScript 템플릿 예제를 추가한다. 검사기와 평가기에서 인자 수, 입력 오프셋, 날짜 경계를 넘는 시간대 변환, 오류 범위를 확인한다. 템플릿에서 컨텍스트의 시각과 시각이 누락됐을 때의 문구를 확인한다. [템플릿 내장 함수](../functions.md) · [검사기 테스트](../../tests/zsl.checker.test.ts) · [평가기 테스트](../../tests/zsl.evaluator.test.ts) · [템플릿 테스트](../../tests/zsl.template.test.ts)
+- EBNF와 내장 함수 등록 목록에 `FORMAT_DATE`를 추가한다. 인자 수가 다르면 호출 범위를, 인자 타입이나 날짜·서식·시간대 값이 잘못되면 해당 인자 범위를 오류에 표시한다. [EBNF](../../../spec/zsl.ebnf) · [등록 함수](../../../src/functions/functions.ts)
+- 함수 규격과 JavaScript 템플릿 예제를 추가한다. 검사기와 평가기에서 인자 수, 입력 오프셋, 날짜 경계를 넘는 시간대 변환, 오류 범위를 확인한다. 템플릿에서 컨텍스트의 시각과 시각이 누락됐을 때의 문구를 확인한다. [템플릿 내장 함수](../../functions.md) · [검사기 테스트](../../../tests/zsl.checker.test.ts) · [평가기 테스트](../../../tests/zsl.evaluator.test.ts) · [템플릿 테스트](../../../tests/zsl.template.test.ts)
 
 ## 확인 기준
 

@@ -1,6 +1,6 @@
 # 0016 컨텍스트 경로 연산자
 
-이 ADR은 컨텍스트 조회를 `GET`·`EXIST` 함수 호출에서 경로 연산자 `::`로 옮긴다. [alpha.20 로드맵](../roadmap/alpha.20.md)
+이 ADR은 컨텍스트 조회를 `GET`·`EXIST` 함수 호출에서 경로 연산자 `::`로 옮긴다. [alpha.20 로드맵](../roadmap/0.1.0-alpha/alpha.20.md)
 
 - [ADR 0004](0004-get-result-values.md)의 최종값 규칙을 경로 조회에 옮기고, 오류 코드를 `INVALID_FUNCTION_RESULT`에서 `INVALID_PATH_RESULT`로 대체한다. `bigint` 최종값은 [ADR 0015](0015-context-bigint-values.md)를 따른다.
 - [ADR 0007](0007-get-context-consumer-responsibility.md)의 소비처 책임은 경로 조회에 그대로 적용한다.

@@ -1,6 +1,6 @@
 # 0015 컨텍스트 값 조회의 `bigint` 반환
 
-이 ADR은 [ADR 0004](0004-get-result-values.md)의 결정 중 최종값이 `bigint`일 때 `INVALID_FUNCTION_RESULT`를 보고하는 항목을 대체한다. 0004의 나머지 결정은 유지한다. [alpha.19 로드맵](../roadmap/alpha.19.md)
+이 ADR은 [ADR 0004](0004-get-result-values.md)의 결정 중 최종값이 `bigint`일 때 `INVALID_FUNCTION_RESULT`를 보고하는 항목을 대체한다. 0004의 나머지 결정은 유지한다. [alpha.19 로드맵](../roadmap/0.1.0-alpha/alpha.19.md)
 
 ## 배경
 
@@ -10,7 +10,7 @@ ZSL은 안전 정수 범위를 넘는 정수 리터럴을 `bigint`로 읽고, `n
 
 - 컨텍스트에서 조회한 최종값이 `bigint`이면 그대로 반환한다. 값의 크기와 관계없이 `bigint`로 유지하고 안전 정수 범위의 값을 `number`로 바꾸지 않는다. [데이터 접근 명세](../language.md#데이터-접근)
 - 템플릿은 `bigint` 결과를 10진 정수 문자열로 출력한다. 산술, 비교, 동등 연산과 `FORMAT_NUM`은 리터럴의 `bigint`와 같은 규칙을 적용한다.
-- 이 규칙은 컨텍스트 값 조회에 적용한다. `GET`과 이를 대체하는 경로 연산자가 같은 규칙을 따른다. [alpha.20 로드맵](../roadmap/alpha.20.md)
+- 이 규칙은 컨텍스트 값 조회에 적용한다. `GET`과 이를 대체하는 경로 연산자가 같은 규칙을 따른다. [alpha.20 로드맵](../roadmap/0.1.0-alpha/alpha.20.md)
 
 ## 근거와 결과
 

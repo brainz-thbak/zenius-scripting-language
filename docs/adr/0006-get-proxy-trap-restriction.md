@@ -7,4 +7,4 @@
 ## 결정
 
 - 루트 컨텍스트와 중첩 경로에서 속성을 읽기 전에 조회 대상을 검사한다. 조회 대상이 `Proxy`이면 트랩을 호출하지 않고 조회할 수 없는 경로로 처리해 `null`을 반환한다. [`GET` 반환값 ADR](0004-get-result-values.md)
-- 구현과 검증은 `0.1.0-alpha.10` 범위에 둔다. 루트 컨텍스트와 중첩 객체에서 각각 `null` 반환과 트랩 호출 횟수 `0`을 확인한다. [alpha.10 로드맵](../roadmap/alpha.10.md) · [평가기 테스트](../../tests/zsl.evaluator.test.ts)
+- 구현과 검증은 `0.1.0-alpha.10` 범위에 둔다. 루트 컨텍스트와 중첩 객체에서 각각 `null` 반환과 트랩 호출 횟수 `0`을 확인한다. [alpha.10 로드맵](../roadmap/0.1.0-alpha/alpha.10.md) · [평가기 테스트](../../tests/zsl.evaluator.test.ts)

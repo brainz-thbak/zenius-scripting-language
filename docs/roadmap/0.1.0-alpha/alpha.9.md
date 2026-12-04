@@ -8,7 +8,7 @@
 | 입력 길이 제한 | `compile(source)`   | 파싱 전에 템플릿 원문의 길이를 `maxInputLength`와 비교한다.      |
 | 출력 길이 제한 | `evaluate(context)` | 텍스트와 표현식 결과의 누적 길이를 `maxOutputLength`와 비교한다. |
 
-한도는 `ZSL` 생성자에서 각각 설정한다. 길이는 UTF-16 코드 단위로 잰다. [공개 API](../api.md) · [길이 제한 설정 ADR](../adr/0005-instance-length-limit-options.md)
+한도는 `ZSL` 생성자에서 각각 설정한다. 길이는 UTF-16 코드 단위로 잰다. [공개 API](../../api.md) · [길이 제한 설정 ADR](../../adr/0005-instance-length-limit-options.md)
 
 ## 확인 기준
 
@@ -21,4 +21,4 @@
 | 누적 출력이 `maxOutputLength`를 넘음                | 평가에서 `OUTPUT_LENGTH_LIMIT_EXCEEDED`가 발생한다.   |
 | 한도가 다른 두 `ZSL` 인스턴스에서 같은 템플릿 처리  | 각 인스턴스의 한도가 독립적으로 적용된다.             |
 
-[템플릿 테스트](../../tests/zsl.template.test.ts) · [오류 테스트](../../tests/zsl.error.test.ts)
+[템플릿 테스트](../../../tests/zsl.template.test.ts) · [오류 테스트](../../../tests/zsl.error.test.ts)

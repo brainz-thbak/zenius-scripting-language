@@ -1,6 +1,6 @@
 # 0022 `NUM`과 `DATE`의 변환 규칙
 
-이 ADR은 [alpha.22 로드맵](../roadmap/alpha.22.md)이 해당 버전에서 결정하기로 한 `DATE`의 반환값, `NUM`이 받는 문자열, 변환할 수 없는 값과 `null` 입력의 처리를 정한다. `FORMAT_DATE`의 입력 규칙은 [ADR 0011](0011-excel-format-compatibility.md)을 그대로 적용한다.
+이 ADR은 [alpha.22 로드맵](../roadmap/0.1.0-alpha/alpha.22.md)이 해당 버전에서 결정하기로 한 `DATE`의 반환값, `NUM`이 받는 문자열, 변환할 수 없는 값과 `null` 입력의 처리를 정한다. `FORMAT_DATE`의 입력 규칙은 [ADR 0011](0011-excel-format-compatibility.md)을 그대로 적용한다.
 
 ## 배경
 

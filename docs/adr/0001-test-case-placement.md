@@ -11,6 +11,6 @@
 
 ## 관련 로드맵
 
-- [alpha.2 사칙연산과 괄호](../roadmap/alpha.2.md)
-- [alpha.3 삼항 연산, 논리 연산과 널 병합](../roadmap/alpha.3.md)
-- [alpha.6 AST 조회와 테스트 구조](../roadmap/alpha.6.md)
+- [alpha.2 사칙연산과 괄호](../roadmap/0.1.0-alpha/alpha.2.md)
+- [alpha.3 삼항 연산, 논리 연산과 널 병합](../roadmap/0.1.0-alpha/alpha.3.md)
+- [alpha.6 AST 조회와 테스트 구조](../roadmap/0.1.0-alpha/alpha.6.md)

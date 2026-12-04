@@ -2,7 +2,7 @@
 
 ## 배경
 
-ZSL은 큰 정수 리터럴 `9007199254740992`와 `9007199254740993`을 구별해야 한다. JavaScript `number`는 두 리터럴을 같은 값으로 읽는다. Splunk 검색의 `eval`에서도 64비트 부동소수점 연산 때문에 `9007199254740991 + 1`과 `9007199254740991 + 2`가 같은 결과를 낸다. [alpha.14 로드맵](../roadmap/alpha.14.md) · [Splunk `eval` 예제](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/search-commands/eval#rounding-with-values-outside-of-the-range-of-supported-values)
+ZSL은 큰 정수 리터럴 `9007199254740992`와 `9007199254740993`을 구별해야 한다. JavaScript `number`는 두 리터럴을 같은 값으로 읽는다. Splunk 검색의 `eval`에서도 64비트 부동소수점 연산 때문에 `9007199254740991 + 1`과 `9007199254740991 + 2`가 같은 결과를 낸다. [alpha.14 로드맵](../roadmap/0.1.0-alpha/alpha.14.md) · [Splunk `eval` 예제](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/search-commands/eval#rounding-with-values-outside-of-the-range-of-supported-values)
 
 ## 결정
 
