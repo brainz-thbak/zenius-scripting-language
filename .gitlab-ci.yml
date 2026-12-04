@@ -1,0 +1,27 @@
+# 버전 태그(v*)를 푸시할 때만 실행한다 (예: v0.1.0).
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
+
+default:
+  image: ci-node:24
+
+stages:
+  - publish
+
+publish:
+  stage: publish
+  script:
+    - npm ci
+    - npm run typecheck
+    - npm run lint
+    - npm run format:check
+    - npm test
+    - npm run build
+    # GitLab은 프로젝트 레벨 레지스트리로만 배포를 받는다.
+    - |
+      cat > .npmrc <<EOF
+      @rnd2:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/
+      ${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=${CI_JOB_TOKEN}
+      EOF
+    - npm publish
