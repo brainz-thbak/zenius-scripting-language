@@ -17,6 +17,7 @@
     "@mdx-js/react": "^3.1.1",
     "@rnd2/zsl": "file:..",
     "lucide-react": "^1.81.0",
+    "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "unist-util-visit": "^5.2.0"
