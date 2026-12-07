@@ -8,6 +8,7 @@ default:
 
 stages:
   - publish
+  - deploy
 
 publish:
   stage: publish
@@ -25,3 +26,15 @@ publish:
       ${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=${CI_JOB_TOKEN}
       EOF
     - npm publish
+
+# 문서 사이트를 사내 버킷에 배포한다. 패키지 배포 결과와 관계없이 실행한다.
+deploy-docs:
+  stage: deploy
+  needs: []
+  script:
+    - npm ci
+    - npm run build
+    - npm ci --prefix website
+    - npm --prefix website run build
+    - tar czf build.tar.gz -C website/build .
+    - curl --fail -k -X POST --data-binary @build.tar.gz "${ZSL_BUCKET_DEPLOY_URL}?mode=replace"
