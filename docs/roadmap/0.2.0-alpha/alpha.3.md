@@ -21,6 +21,7 @@ ZSL 을 쓰는 Zenius SIEM FE 는 `monaco-editor` 0.57.0 을 이미 쓴다. 이�
 
 - **monaco 지원 범위** — peerDependency 버전 범위. `@rnd2/zsl/monaco` 를 ESM 만 낼지 CommonJS 도 낼지.
 - **토큰 종류와 테마** — semantic token 종류 이름과 기본 색을 패키지가 줄지 쓰는 쪽이 정할지. 테마의 semantic highlighting 을 누가 켤지.
+- **토큰 표시 방식** — 이어지는 오류 토큰과 닫히지 않은 `${` 뒤의 원문을 어떻게 칠할지, 여러 줄 토큰을 줄 단위로 나누는 방법, 식별자를 경로 키와 함수 이름으로 나누는 규칙. alpha.1 의 토큰 계약 위에서 정한다. [ADR 0026](../../adr/0026-public-token-contract.md#alpha3-이-정할-것)
 
 ## 구현 범위
 
