@@ -6,7 +6,17 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!!**/package-lock.json"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!**/node_modules",
+      "!!**/package-lock.json",
+      "!!**/.agents",
+      "!!**/.claude",
+      "!!**/.codex",
+      "!!**/.github",
+      "!!**/.gstack"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
