@@ -368,7 +368,7 @@ zsl.compile('${true && 1}').evaluate()
 
 ### ZslInvalidSourceTypeError
 
-`INVALID_SOURCE_TYPE`. `compile()`의 런타임 인자가 문자열이 아니다.
+`INVALID_SOURCE_TYPE`. `compile()`이나 `tokenize()`에 전달한 런타임 인자가 문자열이 아니다.
 
 ```ts
 Reflect.apply(zsl.compile, zsl, [null])
@@ -376,7 +376,7 @@ Reflect.apply(zsl.compile, zsl, [null])
 
 ### ZslInputLengthLimitExceededError
 
-`INPUT_LENGTH_LIMIT_EXCEEDED`. 템플릿 원문 길이가 `maxInputLength`를 초과했다.
+`INPUT_LENGTH_LIMIT_EXCEEDED`. `compile()`이나 `tokenize()`에 전달한 템플릿 원문의 길이가 `maxInputLength`를 초과했다.
 
 ```ts
 new ZSL({ maxInputLength: 1 }).compile('ab')
@@ -391,7 +391,7 @@ new ZSL({ maxOutputLength: 2 }).compile('abc').evaluate()
 new ZSL({ maxOutputLength: 5 }).compile("${'abc' + 'def'}").evaluate()
 ```
 
-[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`Expression.evaluate()`](evaluate.md)
+[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`ZSL.tokenize()`](tokenize.md) · [`Expression.evaluate()`](evaluate.md)
 
 ## AST 스냅샷 오류
 

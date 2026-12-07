@@ -1,6 +1,6 @@
 # ZSL
 
-템플릿을 컴파일하는 인스턴스를 생성한다. 인스턴스에 입력과 출력의 길이 한도를 지정할 수 있다.
+템플릿을 컴파일하거나 토큰으로 나누는 인스턴스를 생성한다. 인스턴스에 입력과 출력의 길이 한도를 지정할 수 있다.
 
 ```ts
 constructor(options?: ZslOptions)
@@ -14,7 +14,14 @@ constructor(options?: ZslOptions)
 
 ## 반환값
 
-`ZSL` 인스턴스. [`compile()`](compile.md)로 템플릿을 컴파일한다.
+`ZSL` 인스턴스. [`compile()`](compile.md)로 템플릿을 컴파일하고 [`tokenize()`](tokenize.md)로 토큰을 나눈다.
+
+## 메서드
+
+| 메서드                            | 설명                                                                  |
+| --------------------------------- | --------------------------------------------------------------------- |
+| [`compile(source)`](compile.md)   | 템플릿 원문을 파싱하고 검사해 `Expression`을 반환한다.                |
+| [`tokenize(source)`](tokenize.md) | 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열로 나눈다. |
 
 ## 설명
 
@@ -31,10 +38,12 @@ const zsl = new ZSL({ maxInputLength: 256, maxOutputLength: 128 })
 
 zsl.maxInputLength // 256
 zsl.compile('합계: ${4 + 6}').evaluate() // '합계: 10'
+zsl.tokenize('합계: ${4 + 6}')
 ```
 
 ## 관련 항목
 
 - [`ZslOptions`](zsl-options.md)
 - [`ZSL.compile()`](compile.md)
+- [`ZSL.tokenize()`](tokenize.md)
 - [`Expression.evaluate()`](evaluate.md)

@@ -271,7 +271,10 @@ describe('ZSL compile input and length limits', () => {
   })
 
   it('accepts a compiler adapter without limit properties', () => {
-    const compiler: ZSL = { compile: (source) => zsl.compile(source) }
+    const compiler: ZSL = {
+      compile: (source) => zsl.compile(source),
+      tokenize: (source) => zsl.tokenize(source),
+    }
 
     expect(compiler.compile('${42}').evaluate()).toBe('42')
   })
@@ -910,6 +913,12 @@ describe('ZSL templates', () => {
       ...tokenCases,
       ...keycapCases,
       {
+        name: 'identifier with combining marks beyond the initial window',
+        prefix: '${',
+        grapheme: `a${'\u0301'.repeat(65)}`,
+        suffix: '}',
+      },
+      {
         name: 'keycap at the end of a fraction',
         prefix: '${12.',
         grapheme: '3️⃣',
@@ -1002,6 +1011,7 @@ describe('ZSL templates', () => {
 
   // 닫힌 구간을 파싱할 때는 지원하지 않는 이스케이프 위치를 보고한다.
   // 구간 자체가 닫히지 않으면 구간 탐색 오류를 먼저 보고한다.
+  // 앞 구간의 파싱 오류는 뒤 구간의 닫힘 오류보다 먼저 보고한다.
   it.each([
     {
       source: '${"\\q"}',
@@ -1026,6 +1036,12 @@ describe('ZSL templates', () => {
       code: 'UNTERMINATED_TEMPLATE_EXPRESSION',
       message: "템플릿 표현식을 닫는 '}'가 없습니다.",
       span: { start: 0, end: 6 },
+    },
+    {
+      source: '${1 2 @} ${',
+      code: 'TRAILING_TOKEN',
+      message: '표현식 뒤에 예상하지 못한 토큰이 있습니다.',
+      span: { start: 4, end: 5 },
     },
   ])('reports $code for "$source"', ({ source, code, message, span }) => {
     const compile = () => zsl.compile(source)

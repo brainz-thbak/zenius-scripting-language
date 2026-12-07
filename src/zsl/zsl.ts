@@ -4,7 +4,8 @@ import {
 } from '../exception/index.js'
 import { Expression } from '../expression/index.js'
 import { compileTemplate } from '../template/template.js'
-import type { ZslOptions } from './types.js'
+import { tokenizeTemplate } from './tokenize.js'
+import type { ZslOptions, ZslToken } from './types.js'
 
 const DEFAULT_MAX_INPUT_LENGTH = 16_384
 const DEFAULT_MAX_OUTPUT_LENGTH = 65_536
@@ -15,6 +16,7 @@ export class ZSL {
 
   constructor(options?: ZslOptions) {
     this.compile = this.compile.bind(this)
+    this.tokenize = this.tokenize.bind(this)
     if (
       options !== undefined &&
       (typeof options !== 'object' ||
@@ -33,14 +35,23 @@ export class ZSL {
   }
 
   compile(source: string): Expression {
-    if (typeof source !== 'string') {
-      throw new ZslInvalidSourceTypeError()
-    }
-    const maxInputLength = this.maxInputLength
-    if (maxInputLength !== undefined && source.length > maxInputLength) {
-      throw new ZslInputLengthLimitExceededError(maxInputLength)
-    }
+    validateSource(this, source)
     return new Expression(compileTemplate(source), this.maxOutputLength)
+  }
+
+  tokenize(source: string): readonly ZslToken[] {
+    validateSource(this, source)
+    return tokenizeTemplate(source)
+  }
+}
+
+function validateSource(zsl: ZSL, source: unknown): asserts source is string {
+  if (typeof source !== 'string') {
+    throw new ZslInvalidSourceTypeError()
+  }
+  const maxInputLength = zsl.maxInputLength
+  if (maxInputLength !== undefined && source.length > maxInputLength) {
+    throw new ZslInputLengthLimitExceededError(maxInputLength)
   }
 }
 

@@ -42,6 +42,7 @@ expression.evaluate() // '합계: 10'
 ## 관련 항목
 
 - [`ZSL`](zsl.md)
+- [`ZSL.tokenize()`](tokenize.md)
 - [`Expression.evaluate()`](evaluate.md)
 - [오류 클래스와 코드](error-codes.md)
 - [템플릿 문법](../language.md#템플릿)

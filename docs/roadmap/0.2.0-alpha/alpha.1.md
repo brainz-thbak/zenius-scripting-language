@@ -15,10 +15,10 @@
 
 렉서가 예외 대신 오류를 토큰에 담는 방식은 다른 언어 도구의 관례를 따른다. Rust 의 `rustc_lexer` 는 오류를 토큰의 플래그로 저장하고 닫히지 않은 문자열을 `terminated: false` 인 문자열 토큰으로 낸다. TypeScript 스캐너는 오류를 콜백으로 알리고 읽기를 계속하며, 잘못된 이스케이프가 있는 문자열도 문자열 토큰 하나로 낸다. [rustc_lexer](https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lexer/index.html) · [rustc_lexer LiteralKind](https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lexer/enum.LiteralKind.html) · [TypeScript 스캐너](https://github.com/microsoft/TypeScript/blob/v6.0.3/src/compiler/scanner.ts)
 
-이 버전에서 정할 것:
+이 버전에서 정한 것:
 
-- **공개 API 이름과 형태** — 토큰 나누기 함수를 `ZSL` 인스턴스 메서드로 둘지 독립 함수로 둘지. 인스턴스 설정(입력 길이 한도)을 따라야 하는지. 이후 버전의 진단·완성 API 도 이 결정을 따른다.
-- **토큰 종류 이름** — 렉서가 구별하는 종류(텍스트, `${` · `}` 구분자, 식별자, 리터럴, 연산자, 경로 연산자, 괄호, 쉼표, 오류 등)의 공개 이름. 토큰의 모양은 아래 [토큰 모양](#토큰-모양)을 따른다.
+- **공개 API 이름과 형태** — `ZSL` 인스턴스 메서드 `tokenize(source)`로 둔다. 인스턴스의 입력 길이 한도(`maxInputLength`)를 따르며, `compile()`과 같이 생성자에서 바인딩한다. 이후 버전의 진단·완성 API 도 `ZSL` 인스턴스 메서드로 둔다.
+- **토큰 종류 이름** — `text`, `templateOpen`, `templateClose`, `identifier`, `string`, `number`, `boolean`, `null`, `operator`, `question`, `colon`, `pathSeparator`, `leftParen`, `rightParen`, `comma`, `error` 16개로 둔다. 토큰의 모양은 아래 [토큰 모양](#토큰-모양)을 따른다.
 
 ## 토큰 모양
 
@@ -33,10 +33,10 @@
 토큰 읽기와 오류 토큰의 범위는 [ADR 0025](../../adr/0025-error-tolerant-token-reading.md), 공개 토큰 계약은 [ADR 0026](../../adr/0026-public-token-contract.md), 구간 나누기와 오류 순서는 [ADR 0027](../../adr/0027-template-segmenting-and-error-order.md) 의 결정을 따른다.
 
 - 렉서를 새로 만들지 않고 컴파일이 쓰는 것을 둘로 나눈다. [렉서](../../../src/lexer/lexer.ts)
-  - 예외를 던지지 않는 토큰 읽기 함수를 둔다. 토큰의 종류, 처음 만난 오류의 코드와 범위, 문자열의 닫힘 여부를 함께 낸다.
-  - `readToken` 은 이 함수를 호출하고, 토큰에 오류가 있으면 지금과 같은 예외를 던진다. 파서와 템플릿은 `readToken` 을 그대로 쓰므로 `compile()` 의 오류 코드와 범위는 바뀌지 않는다.
-- 토큰에 담는 오류는 지금 렉서가 검사하는 순서에서 처음 걸리는 오류다. 원문에서 가장 왼쪽에 있는 오류가 아닐 수 있다. `9` 309개 뒤에 결합 문자가 오면 `NON_FINITE_NUMBER_LITERAL` 보다 글자 경계 오류가 먼저다. 문자열을 끝까지 읽더라도 `readToken` 이 던지는 예외는 지금과 같아야 한다. 글자 경계 검사(`requireGraphemeBoundary`)의 오류도 토큰에 담는다. [오류 테스트](../../../tests/zsl.error.test.ts)
-- 문자열 토큰의 범위는 `scanQuotedString` 이 찾은 따옴표부터 닫는 따옴표까지다. 잘못된 이스케이프나 제어 문자가 있어도 문자열 안에서 다시 읽기 시작하지 않는다. 문자열 안의 줄바꿈에서 문자열을 끊지 않는다. 컴파일이 줄바꿈을 지나 닫는 따옴표를 찾기 때문이다.
+  - `scanToken()` 은 예외를 던지지 않고 토큰의 종류, 처음 만난 오류의 코드와 범위, 문자열의 닫힘 여부를 함께 낸다. 토큰 나누기는 이 결과에서 공개 토큰을 만든다.
+  - `compileTemplate()` 은 공유 구간 나누기에서 받은 표현식 범위를 `parseExpression()` 에 전달한다. 파서가 호출하는 `readToken()` 은 `scanToken()` 결과에 오류가 있으면 해당 코드와 범위를 담은 구문 예외를 던진다.
+- 토큰에 담는 오류는 렉서의 검사 순서에서 처음 걸리는 오류다. 원문에서 가장 왼쪽에 있는 오류가 아닐 수 있다. `9` 309개 뒤에 결합 문자가 오면 `graphemeBoundaryError()` 가 반환하는 글자 경계 오류가 `NON_FINITE_NUMBER_LITERAL` 보다 먼저다. 문자열에 내부 오류가 있으면 닫는 따옴표까지 읽으면서 처음 걸린 내부 오류를 유지한다. [오류 테스트](../../../tests/zsl.error.test.ts)
+- 문자열 토큰은 여는 따옴표부터 `scanQuotedString` 이 찾은 닫는 따옴표까지 읽는다. 닫는 따옴표와 결합 문자가 한 글자 묶음이면 토큰 범위를 그 묶음 끝까지 넓히고 먼저 발견한 문자열 내부 오류는 유지한다. 잘못된 이스케이프, 제어 문자 또는 줄바꿈이 있어도 문자열 안에서 다시 읽기 시작하지 않는다.
 - 숫자 리터럴의 오류(`1.` 의 빠진 소수 자릿수, 유한하지 않은 수)도 숫자 시작부터 읽은 곳까지를 오류가 표시된 토큰 하나로 낸다. 오류 범위가 `.` 만 가리켜도 앞의 숫자를 토큰 목록에서 빠뜨리지 않는다.
 - 오류 범위가 읽은 범위를 넘으면 토큰 범위는 둘을 합친 범위다. `14.` 뒤에 결합 문자가 오면 숫자는 `[0, 3)` 까지 읽지만 오류는 `[2, 4)` 이므로 토큰은 `[0, 4)` 다. 토큰끼리 겹치지 않고, 다음 읽기는 항상 글자 경계에서 시작한다.
 - 오류 범위 안에 여는 따옴표가 있으면 오류 토큰은 따옴표 앞에서 끝나고 따옴표부터 문자열로 읽는다. 앞 글자와 따옴표가 한 글자 묶음이어도 그렇다. 구간 나누기가 따옴표를 문자열 시작으로 보기 때문이다.
@@ -45,7 +45,7 @@
 - 템플릿의 텍스트·`\${` 이스케이프·`${ }` 구간·닫힘 여부를 판단하는 구간 나누기를 함수 하나로 두고 컴파일과 토큰 나누기가 함께 쓴다. 하이라이트와 컴파일이 `\${` · `\\${` 이스케이프나 문자열 안의 `}` 를 다르게 보지 않는다. [템플릿](../../../src/template/template.ts)
 - 구간 나누기는 앞 구간부터 하나씩 내고, 컴파일은 구간을 받을 때마다 바로 파싱한다. 템플릿 전체를 먼저 훑지 않는다. `${1 2 @} ${` 는 지금처럼 첫 구간의 `TRAILING_TOKEN` 을 보고한다.
 - 토큰 종류는 렉서가 아는 것까지만 낸다. 식별자가 경로 키인지 함수 이름인지는 앞뒤 토큰을 보고 하이라이트(alpha.3)와 완성(alpha.6, alpha.7)이 판단한다. 경로 구간 자리의 `true` · `false` · `null` 도 리터럴 토큰으로 낸다. VS Code 도 렉서 규칙으로 칠한 하이라이트 위에 의미를 아는 시맨틱 토큰을 덧입힌다. [VS Code 시맨틱 하이라이트](https://code.visualstudio.com/api/language-extensions/semantic-highlight-guide)
-- 에디터와 DOM 에 의존하지 않는 순수 함수로 패키지 본체 진입점에서 내보낸다. Node 와 브라우저에서 같게 동작한다. [패키지 진입점](../../../src/zsl/index.ts)
+- 패키지 진입점의 `ZSL.tokenize()` 는 에디터나 DOM 에 의존하지 않는다. Node 와 브라우저에 같은 오류 코드와 범위 규칙을 적용한다. 허용되지 않는 비ASCII 문자의 `identifier`·`error` 분류와 글자 묶음의 경계는 각 JavaScript 엔진의 Unicode 버전을 따른다. [패키지 진입점](../../../src/zsl/index.ts) · [토큰 나누기](../../api-reference/tokenize.md)
 - 토큰 범위는 템플릿 원문 기준 UTF-16 오프셋이다. LSP 의 기본 위치 단위와 같다. 텍스트 토큰과 오류 토큰은 여러 줄에 걸칠 수 있다. LSP 는 여러 줄 토큰을 클라이언트가 지원할 때만 허용하므로, 에디터에 맞게 줄 단위로 나누는 일은 에디터 연결(alpha.3)이 맡는다. [공개 API](../../api.md#오류와-진단) · [LSP 시맨틱 토큰](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_semanticTokens)
 - 공개 API 문서에 토큰 나누기 함수 절을 추가하고 API 참조에 새 페이지를 만든다. 토큰 범위와 오류 범위가 다를 수 있음을 적는다. 새 페이지는 API 참조 목차, 웹사이트 사이드바, `llms.txt` 에도 추가한다. [공개 API](../../api.md) · [API 참조 목차](../../api-reference/index.md) · [사이드바](../../../website/sidebars.ts) · [llms.txt](../../../llms.txt)
 

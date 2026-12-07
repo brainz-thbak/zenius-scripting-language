@@ -39,6 +39,8 @@ const sidebars: SidebarsConfig = {
         'api-reference/expression',
         'api-reference/evaluate',
         'api-reference/ast-snapshot',
+        'api-reference/tokenize',
+        'api-reference/token',
         'api-reference/zsl-options',
         'api-reference/zsl-error',
         'api-reference/zsl-issue',

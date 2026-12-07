@@ -1,6 +1,6 @@
 # 공개 API
 
-패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslIssue`, `ZslOptions`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
+패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslIssue`, `ZslOptions`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
 
 각 공개 항목의 시그니처, 매개변수, 반환값과 예제는 [API 레퍼런스](api-reference/index.md)에서 확인한다.
 
@@ -76,6 +76,31 @@ const snapshot = zsl.compile('값: ${42}').getAstSnapshot()
 숫자 리터럴의 값은 `number | bigint`다. 소수점 없는 정수가 `Number.MAX_SAFE_INTEGER`를 초과하면 스냅샷에 `bigint`로 담긴다. 스냅샷에 `bigint`가 있으면 `JSON.stringify(snapshot)`은 `TypeError`를 던진다. JSON으로 직렬화할 때는 `JSON.stringify()`의 `replacer`로 `bigint`를 문자열로 바꿀 수 있다. [숫자 리터럴 규칙](language.md#리터럴)
 
 단항 `-` 표현식은 `{ kind: 'unary', operator: '-', operand, span }` 노드로 담긴다. 숫자 리터럴 앞의 `-`도 같은 노드다. 예를 들어 `${-1}`의 표현식 노드는 값이 `1`인 `literal` 노드를 `operand`로 가진 `unary` 노드이며, `span`은 `-`의 시작부터 피연산자의 끝까지(`{ start: 2, end: 4 }`)다. 괄호로 감싼 `${(-1)}`의 범위는 괄호를 포함한 `{ start: 2, end: 6 }`이다. [단항 `-` 연산자 ADR](adr/0014-unary-minus-operator.md)
+
+## 토큰 나누기
+
+`tokenize(source)`는 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열(`readonly ZslToken[]`)로 나눈다. `compile()`과 같이 `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`을, 원문 길이가 인스턴스의 `maxInputLength`를 넘으면 `INPUT_LENGTH_LIMIT_EXCEEDED`를 던진다. 그 밖에는 문법 오류가 있어도 예외를 던지지 않는다. [토큰 나누기 레퍼런스](api-reference/tokenize.md) · [토큰 타입](api-reference/token.md)
+
+- 각 토큰은 종류(`kind`, 16개 `ZslTokenKind`)와 템플릿 원문 기준 UTF-16 범위(`span`)를 담는다. 리터럴 값이나 이름 같은 파생 필드는 없으므로 원문은 `source.slice(span.start, span.end)`로 읽는다. 공백 토큰과 끝(`eof`) 토큰은 내지 않는다.
+- 일반 텍스트, `\${` 이스케이프와 역슬래시 짝, `${...}` 표현식 구간 경계는 `compile()`과 같은 규칙으로 판단한다. 닫히지 않은 `${`는 `templateOpen`의 `terminated`가 `false`이고 `templateClose`가 없다. `string` 토큰도 닫는 따옴표 유무를 `terminated`에 담는다.
+- 오류가 난 토큰도 원래 종류를 유지하고 `error: { code, span }`에 처음 만난 오류를 담는다. 종류를 알 수 없는 문자만 `error` 토큰이 되며 이어지는 `error` 토큰은 합치지 않는다.
+- 토큰의 `span`과 `error.span`은 다를 수 있다. 문자열 `'a\qb'`에서 `error.span`은 `\q`만 가리킨다. `14.`이나 닫는 따옴표에 결합 문자가 붙는 경우처럼 글자 경계 오류가 읽은 범위를 넘으면 토큰의 `span`은 두 범위를 합친 전체를 가리킨다. 문자열 내부 오류가 먼저 발견된 경우 그 오류를 유지한다.
+- 오류 범위가 다음 문자열의 여는 따옴표까지 닿으면 현재 토큰은 그 따옴표 앞에서 끝난다. 여는 따옴표부터 문자열 토큰을 읽으며, 이때 `error.span`은 현재 토큰의 `span`보다 넓을 수 있다.
+- 식별자가 경로 키인지 함수 이름인지는 구분하지 않는다. `text` 토큰과 `error` 토큰은 여러 줄에 걸칠 수 있다.
+
+```ts
+import { ZSL } from '@rnd2/zsl'
+
+const zsl = new ZSL()
+
+zsl.tokenize('알림: ${event::')
+// [
+//   { kind: 'text', span: { start: 0, end: 4 } },
+//   { kind: 'templateOpen', span: { start: 4, end: 6 }, terminated: false },
+//   { kind: 'identifier', span: { start: 6, end: 11 } },
+//   { kind: 'pathSeparator', span: { start: 11, end: 13 } },
+// ]
+```
 
 ## 오류와 진단
 
