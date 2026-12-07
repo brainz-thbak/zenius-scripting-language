@@ -119,7 +119,7 @@ zsl.compile('${event :: severity}')
 
 ### ZslExpectedPathArgumentError
 
-`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니거나, 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니다. 진단 범위는 경로가 아닌 첫 인자이고, `EXIST`에 인자가 없으면 `EXIST(...)` 전체다. 목록 연산은 인자 수 오류보다 이 오류를 먼저 보고한다.
+`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니거나, 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니다. 진단 범위는 경로가 아닌 첫 인자다. `EXIST`의 경로 뒤에 인자가 더 있으면 그 둘째 인자이고, `EXIST`에 인자가 없으면 `EXIST(...)` 전체다. 목록 연산은 인자 수 오류보다 이 오류를 먼저 보고한다.
 
 생성자는 `span` 뒤에 선택 인자 `syntaxName: string`을 받는다. 오류가 난 구문 이름이며 기본값은 `'EXIST'`다. 같은 이름의 속성에서 읽을 수 있다.
 
@@ -203,7 +203,7 @@ zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 
 ### ZslInvalidArgumentCountError
 
-`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 진단 범위는 호출 전체다.
+`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 진단 범위는 호출 전체다.
 
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 

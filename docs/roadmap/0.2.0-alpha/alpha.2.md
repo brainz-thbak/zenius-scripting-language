@@ -2,11 +2,11 @@
 
 에디터가 오류 위치에 밑줄을 그릴 수 있도록 컴파일·검사 오류를 예외 대신 진단 배열로 돌려준다.
 
-| 구성      | 예시                 | 적용 규칙                                                                         |
-| --------- | -------------------- | --------------------------------------------------------------------------------- |
-| 진단      | `${1 +}`             | `{ code, message, span }` 을 담는다. `code` 와 `span` 은 `compile()` 오류와 같다. |
-| 오류 없음 | `${1 + 2}`           | 빈 배열이다.                                                                      |
-| 여러 구간 | `${a} ${1 +} ${2 *}` | `${ }` 구간마다 첫 오류 하나를 원문 순서로 낸다. 진단 3개다.                      |
+| 구성      | 예시                 | 적용 규칙                                                                                     |
+| --------- | -------------------- | --------------------------------------------------------------------------------------------- |
+| 진단      | `${1 +}`             | `{ code, message, span }` 을 담는다. 구간 오류의 `code` 와 `span` 은 `compile()` 오류와 같다. |
+| 오류 없음 | `${1 + 2}`           | 빈 배열이다.                                                                                  |
+| 여러 구간 | `${a} ${1 +} ${2 *}` | `${ }` 구간마다 첫 오류 하나를 원문 순서로 낸다. 진단 3개다.                                  |
 
 `compile()` 은 첫 오류 하나만 보고한다. `${a} ${1 +} ${2 *}` 는 `${a}` 의 `MISSING_CALL_OPENING_PAREN` 만 나온다.
 
@@ -18,10 +18,10 @@
 
 ## 구현 범위
 
-진단 API 의 계약은 [ADR 0028](../../adr/0028-diagnostics-api-contract.md), 컴파일과 진단의 구간 처리 공유는 [ADR 0029](../../adr/0029-shared-segment-results-for-compile-and-diagnostics.md) 의 결정을 따른다.
+진단 API 의 계약은 [ADR 0028](../../adr/0028-diagnostics-api-contract.md), 컴파일과 진단의 구간 처리 공유는 [ADR 0029](../../adr/0029-shared-segment-results-for-compile-and-diagnostics.md), 진단과 컴파일 오류가 같아야 하는 범위와 진단의 입력은 [ADR 0030](../../adr/0030-diagnostics-scope-and-inputs.md) 의 결정을 따른다.
 
 - 템플릿 모듈에 구간 결과(텍스트 조각, 표현식 조각, ZSL 오류)를 하나씩 내는 지연 생성기를 둔다. `compileTemplate()` 은 첫 오류에서 멈추고 그 오류 객체를 던지며, `diagnose()` 는 끝까지 읽는다. `ZslSyntaxError` · `ZslValidationError` 만 결과로 내고 그 밖의 예외는 그대로 던진다. [템플릿](../../../src/template/template.ts)
-- 한 구간 안에서는 파싱 오류가 검사 오류보다 먼저다. `${NUM() + UNKNOWN()}` 은 `UNKNOWN_FUNCTION` 을 보고한다.
+- 한 구간 안의 오류 순서는 `compile()` 과 같다. 등록 함수의 인자 수는 구간 전체를 파싱한 뒤 검사하므로 `${NUM() + UNKNOWN()}` 은 `UNKNOWN_FUNCTION` 이고, 목록 연산의 인자 수는 파서가 닫는 괄호에서 검사하므로 `${COUNT() + UNKNOWN()}` 은 `INVALID_ARGUMENT_COUNT` 다. [compile()](../../api-reference/compile.md)
 - 진단 항목은 오류의 `code` 와 `issues` 항목의 `message` · `span` 을 담는다. `ZslIssue` 의 `kind` 는 담지 않는다. [진단 타입](../../../src/exception/types.ts)
 - `diagnose()` 는 비문자열 검사만 `compile()` 과 공유하고, 한도 초과는 진단으로 바꾼다. [ZSL](../../../src/zsl/zsl.ts)
 - 패키지 진입점에서 `ZslDiagnostic` 타입을 내보낸다. [패키지 진입점](../../../src/zsl/index.ts)
