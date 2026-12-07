@@ -35,8 +35,11 @@
   "license": "UNLICENSED",
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.2",
+    "mdast-util-from-markdown": "^2.1.0",
     "typescript": "^6.0.3",
+    "unist-util-visit": "^5.2.0",
     "unplugin-dts": "^1.1.2",
     "vite": "^8.3.8",
     "vitest": "^4.1.12"

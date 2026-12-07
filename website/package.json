@@ -17,10 +17,8 @@
     "@mdx-js/react": "^3.1.1",
     "@rnd2/zsl": "file:..",
     "lucide-react": "^1.81.0",
-    "mdast-util-from-markdown": "^2.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "unist-util-visit": "^5.2.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
@@ -28,7 +26,6 @@
     "@docusaurus/theme-classic": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

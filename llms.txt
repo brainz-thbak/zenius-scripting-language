@@ -22,7 +22,6 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 ## 시작하기
 
 - [공개 API 가이드](docs/api.md): 실행 환경, 인스턴스 길이 한도, `compile()`·`evaluate()`·`getAstSnapshot()` 흐름, 오류와 진단
-- [플레이그라운드](./): 템플릿과 JSON 컨텍스트를 편집하고 평가 결과를 확인한다.
 
 ## 언어
 

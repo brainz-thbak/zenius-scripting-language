@@ -11,6 +11,18 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 - 웹 브라우저에서는 ESM 진입점을 사용한다.
 - Node.js 24 이상에서는 ESM과 CommonJS 진입점을 제공한다. [패키지 설정](../package.json)
 
+## AI 코딩 에이전트용 문서
+
+패키지에는 설치한 버전과 일치하는 문서가 들어 있다. `node_modules/@rnd2/zsl/dist/llms.txt`는 문서 목록이고, 각 문서의 Markdown 원문은 `node_modules/@rnd2/zsl/dist/docs/`에 있다. 패키지에 포함되지 않는 소스, 테스트, ADR로 가는 링크는 GitHub 주소를 가리킨다.
+
+ZSL을 사용하는 프로젝트의 `AGENTS.md`에 아래 내용을 추가하면 에이전트가 ZSL 코드를 작성하기 전에 설치된 버전의 문서를 읽는다.
+
+```md
+## ZSL
+
+ZSL 표현식과 템플릿은 JavaScript가 아니다. ZSL 템플릿을 작성하거나 고치기 전에 `node_modules/@rnd2/zsl/dist/llms.txt`에서 관련 문서를 찾고, `node_modules/@rnd2/zsl/dist/docs/`의 해당 Markdown을 읽는다.
+```
+
 ## 인스턴스 설정
 
 `new ZSL(options?)`는 템플릿 원문의 `maxInputLength`와 평가 결과의 `maxOutputLength`를 받는다. 각 한도는 UTF-16 코드 단위로 센 길이의 최댓값이다. 문자열의 `length`와 같은 단위다. 인스턴스는 생성할 때 두 한도를 저장한다. 두 한도는 같은 이름의 공개 `readonly` 속성에서 읽을 수 있다.

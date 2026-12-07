@@ -2,9 +2,16 @@ import { isBuiltin } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import dts from 'unplugin-dts/vite'
 import { defineConfig } from 'vite'
+import { writePublishedDocs } from './scripts/published-docs.ts'
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'zsl-published-docs',
+      closeBundle() {
+        writePublishedDocs(fileURLToPath(new URL('./dist', import.meta.url)))
+      },
+    },
     dts({
       include: ['src'],
       exclude: ['**/*.test.*', '**/*.spec.*', '**/__tests__/**'],
