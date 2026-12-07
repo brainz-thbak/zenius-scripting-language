@@ -31,6 +31,9 @@ publish:
 deploy-docs:
   stage: deploy
   needs: []
+  variables:
+    # 버킷은 사이트를 이 경로 아래에서 제공한다.
+    ZSL_BASE_URL: /static/zsl/
   script:
     - npm ci
     - npm run build
