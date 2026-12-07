@@ -13,6 +13,10 @@ const handle = attachZsl(monaco, editor, {})
 handle.dispose()
 ```
 
+이 버전에서 정할 것:
+
+- **진단 호출 방식** — `diagnose()` 가 ZSL 오류가 아닌 예외를 던질 때 편집기가 멈추지 않게 처리하는 방법. 최대 길이의 원문에 오류가 많으면 한 번에 약 11ms 가 걸리므로 내용 변경마다 부를지 지연해서 부를지. [ADR 0029](../../adr/0029-shared-segment-results-for-compile-and-diagnostics.md#alpha5-가-정할-것)
+
 ## 구현 범위
 
 - `attachZsl` 은 에디터 모델의 내용 변경을 구독하고 진단을 마커로 바꾼다. 진단 범위는 `model.getPositionAt` 으로 monaco 위치로 바꾼다.
