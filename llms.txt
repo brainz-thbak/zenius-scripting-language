@@ -67,6 +67,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 - [Expression.getAstSnapshot()](docs/api-reference/ast-snapshot.md): 템플릿 AST의 새 복사본을 반환한다.
 - [ZSL.tokenize()](docs/api-reference/tokenize.md): 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열로 나눈다.
 - [ZslToken](docs/api-reference/token.md): 토큰 종류 16개(`ZslTokenKind`), 원문 범위, 오류 정보, 닫힘 여부 타입
+- [Monaco Editor 연동](docs/api-reference/monaco.md): `registerZslLanguage()`, 제공자 해제, semantic token 종류와 테마 규칙
 - [ZSL.diagnose()](docs/api-reference/diagnose.md): 컴파일·검사 오류를 `${...}` 구간마다 첫 오류 하나씩 진단 배열로 돌려준다.
 - [ZslOptions](docs/api-reference/zsl-options.md): `maxInputLength`, `maxOutputLength` 설정
 - [ZslError](docs/api-reference/zsl-error.md): 모든 ZSL 오류의 추상 기본 클래스와 `code`, `issues`

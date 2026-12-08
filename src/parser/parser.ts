@@ -8,6 +8,11 @@ import type {
   UnaryOperator,
 } from '../ast/index.js'
 import {
+  existKeyword,
+  isCallableName,
+  isListOperationName,
+} from '../callable-names.js'
+import {
   ZslConsecutiveUnaryOperatorError,
   ZslExpectedArgumentDelimiterError,
   ZslExpectedPathArgumentError,
@@ -20,7 +25,6 @@ import {
   ZslTrailingTokenError,
   ZslUnknownFunctionError,
 } from '../exception/index.js'
-import { builtinFunctions } from '../functions/functions.js'
 import { type Token, readToken } from '../lexer/index.js'
 import { binaryOperatorPrecedence } from '../operators.js'
 
@@ -30,14 +34,6 @@ interface PendingCall {
   readonly start: number
   readonly args: ExpressionAst[]
 }
-
-// EXIST와 목록 연산은 등록 함수가 아니다. 첫 인자로 경로 하나를 받고 그 경로를 값으로 평가하지 않는 전용 구문이다.
-const existKeyword = 'EXIST'
-const listOperationNames: ReadonlySet<string> = new Set<ListAst['name']>([
-  'COUNT',
-  'JOIN',
-  'CONTAINS',
-])
 
 interface PendingPath {
   readonly start: number
@@ -136,11 +132,7 @@ export function parseExpression(
           if (open.kind !== 'leftParen') {
             throw new ZslMissingCallOpeningParenError(token.span)
           }
-          if (
-            token.name !== existKeyword &&
-            !listOperationNames.has(token.name) &&
-            !builtinFunctions.has(token.name)
-          ) {
+          if (!isCallableName(token.name)) {
             throw new ZslUnknownFunctionError(token.name, token.span)
           }
           pending.push({
@@ -302,10 +294,6 @@ function toExist(
     throw new ZslExpectedPathArgumentError(extra.span)
   }
   return { kind: 'exist', path, span }
-}
-
-function isListOperationName(name: string): name is ListAst['name'] {
-  return listOperationNames.has(name)
 }
 
 // 인자 수 오류보다 첫 인자가 경로인지를 먼저 확인한다.

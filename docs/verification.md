@@ -2,14 +2,14 @@
 
 Node.js 24 이상에서 `npm ci`로 의존성을 설치한다. 실행 명령의 기준은 [`package.json`](../package.json)이다.
 
-| 확인할 대상        | 명령                   | 확인 기준                                                                                                       |
-| ------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 소스와 테스트 타입 | `npm run typecheck`    | TypeScript 진단 없이 종료한다.                                                                                  |
-| 린트 규칙          | `npm run lint`         | 명시적 `any`를 비롯한 오류를 확인한다.                                                                          |
-| 포맷               | `npm run format:check` | 파일을 수정하지 않고 포맷 차이를 확인한다.                                                                      |
-| 동작 사례          | `npm test`             | 변경한 단계의 사례가 발견되고 실행되는지 확인한다.                                                              |
-| 빌드               | `npm run build`        | `dist/index.mjs`, `dist/index.cjs`와 대응하는 타입 선언, `dist/llms.txt`와 `dist/docs/`의 문서 원문이 생성된다. |
-| npm 패키지         | `npm pack --dry-run`   | 공개 진입점, 타입 선언, `llms.txt`와 문서 원문이 들어 있고 테스트 파일, ADR, 로드맵은 제외된다.                 |
+| 확인할 대상        | 명령                   | 확인 기준                                                                                            |
+| ------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| 소스와 테스트 타입 | `npm run typecheck`    | TypeScript 진단 없이 종료한다.                                                                       |
+| 린트 규칙          | `npm run lint`         | 명시적 `any`를 비롯한 오류를 확인한다.                                                               |
+| 포맷               | `npm run format:check` | 파일을 수정하지 않고 포맷 차이를 확인한다.                                                           |
+| 동작 사례          | `npm test`             | 변경한 단계의 사례가 발견되고 실행되는지 확인한다.                                                   |
+| 빌드               | `npm run build`        | 본체의 ESM·CommonJS 산출물, `./monaco`의 ESM 산출물, 대응하는 타입 선언과 공개 문서 원문이 생성된다. |
+| npm 패키지         | `npm pack --dry-run`   | 공개 진입점, 타입 선언, `llms.txt`와 문서 원문이 들어 있고 테스트 파일, ADR, 로드맵은 제외된다.      |
 
 ## 단계별 동작 검증
 
@@ -17,7 +17,13 @@ Node.js 24 이상에서 `npm ci`로 의존성을 설치한다. 실행 명령의 
 - 검사기는 파서를 통과한 호출의 인자 수가 함수의 조건을 충족하지 않으면 오류를 내는지 확인한다. [검사기 테스트](../tests/zsl.checker.test.ts)
 - 평가기는 같은 표현식 AST를 서로 다른 컨텍스트로 평가하고, 경로 조회와 존재 확인, 오류의 소스 범위를 확인한다. [평가기 테스트](../tests/zsl.evaluator.test.ts)
 - 템플릿은 공개 API로 일반 텍스트의 보존과 문자열 삽입을 확인한다. 컴파일과 평가 오류의 소스 범위가 템플릿 원문을 가리키는지도 확인한다. [템플릿 테스트](../tests/zsl.template.test.ts)
-- 공개 타입을 바꾸면 빌드된 패키지를 ESM 및 CommonJS 프로젝트에서 참조해 두 진입점의 선언을 확인한다.
+- Monaco 연동은 언어 등록과 제공자 교체·해제, semantic tokens의 종류와 좌표, Monarch의 템플릿 경계 처리를 확인한다. [Monaco 테스트](../tests/zsl.monaco.test.ts)
+
+## 빌드와 패키지 검증
+
+- `npm run build`와 `npm pack --dry-run`에서 본체의 `dist/index.mjs`, `dist/index.cjs`, `dist/index.d.mts`, `dist/index.d.cts`와 `./monaco`의 `dist/monaco.mjs`, `dist/monaco.d.mts`를 확인한다. `dist/monaco.cjs`와 `dist/monaco.d.cts`는 생성되지 않는다.
+- `dist/index.mjs`, `dist/index.cjs`, `dist/index.d.mts`, `dist/index.d.cts`와 본체 선언이 참조하는 파일에 `monaco-editor`가 없는지 검색한다. `dist/monaco.mjs`에 `monaco-editor` 런타임 import가 없는지도 확인한다.
+- 빌드된 패키지를 저장소 밖의 소비자 프로젝트에 설치한다. `monaco-editor`를 설치하지 않은 환경에서 `@rnd2/zsl`을 ESM과 CommonJS로 가져와 `skipLibCheck: false`로 타입을 검사한다.
 
 ## 테스트 사례
 

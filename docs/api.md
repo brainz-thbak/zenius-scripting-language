@@ -102,6 +102,27 @@ zsl.tokenize('알림: ${event::')
 // ]
 ```
 
+## `@rnd2/zsl/monaco`
+
+Monaco Editor에서 ZSL 템플릿을 편집하려면 ESM 진입점 `@rnd2/zsl/monaco`를 사용한다. 앱에 `monaco-editor` 0.57.0 이상 1.0.0 미만을 설치하고, `registerZslLanguage(monaco)`에 앱에서 사용하는 Monaco 객체를 전달한다.
+
+에디터 옵션에 `language: 'zsl'`과 `'semanticHighlighting.enabled': true`를 설정한다.
+
+```ts
+import * as monaco from 'monaco-editor'
+import { registerZslLanguage } from '@rnd2/zsl/monaco'
+
+registerZslLanguage(monaco)
+
+monaco.editor.create(container, {
+  value: '알림: ${event::severity}',
+  language: 'zsl',
+  'semanticHighlighting.enabled': true,
+})
+```
+
+같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
+
 ## 오류와 진단
 
 `ZslError`는 `Error`를 상속한다. `ZslSyntaxError`와 `ZslValidationError`는 각각 `ZslError`를 상속한다. `instanceof`는 같은 패키지 진입점에서 가져온 오류 클래스의 상속 관계를 확인할 때 사용한다. [공통 오류 클래스](../src/exception/zsl-error.ts)

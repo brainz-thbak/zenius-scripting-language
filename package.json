@@ -1,17 +1,25 @@
 {
   "name": "@rnd2/zsl",
-  "version": "0.2.0-alpha.2",
+  "version": "0.2.0-alpha.3",
   "description": "A secure, restricted expression language for Zenius products.",
   "type": "module",
   "main": "./dist/index.cjs",
   "exports": {
-    "import": {
-      "types": "./dist/index.d.mts",
-      "default": "./dist/index.mjs"
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
-    "require": {
-      "types": "./dist/index.d.cts",
-      "default": "./dist/index.cjs"
+    "./monaco": {
+      "import": {
+        "types": "./dist/monaco.d.mts",
+        "default": "./dist/monaco.mjs"
+      }
     }
   },
   "files": [
@@ -21,7 +29,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.build.json && vite build",
+    "build": "tsc --project tsconfig.build.json && vite build && vite build --mode cjs",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "format": "biome format --write .",
@@ -33,11 +41,20 @@
   "keywords": [],
   "author": "th.bak <th.bak@brainz.co.kr>",
   "license": "UNLICENSED",
+  "peerDependencies": {
+    "monaco-editor": ">=0.57.0 <1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "monaco-editor": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.2",
     "mdast-util-from-markdown": "^2.1.0",
+    "monaco-editor": "0.57.0",
     "typescript": "^6.0.3",
     "unist-util-visit": "^5.2.0",
     "unplugin-dts": "^1.1.2",

@@ -20,6 +20,10 @@
 | [`ZSL.tokenize()`](tokenize.md) | 메서드 | 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열로 나눈다.  |
 | [`ZslToken`](token.md)          | 타입   | 토큰 종류(`ZslTokenKind`), 원문 범위, 오류 정보, 닫힘 여부를 나타낸다. |
 
+## Monaco Editor
+
+- [`registerZslLanguage()`](monaco.md)는 ZSL 언어와 하이라이트 제공자를 등록한다.
+
 ## 오류와 진단
 
 | 항목                                 | 종류        | 요약                                                     |

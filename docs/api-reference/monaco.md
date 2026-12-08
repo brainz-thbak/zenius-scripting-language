@@ -1,0 +1,78 @@
+# Monaco Editor 연동
+
+ESM 진입점 `@rnd2/zsl/monaco`는 ZSL 언어와 토큰 제공자를 앱의 Monaco Editor에 등록한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
+
+## `registerZslLanguage()`
+
+```ts
+registerZslLanguage(
+  monaco: ZslMonaco,
+  options?: RegisterZslLanguageOptions,
+): IDisposable
+```
+
+| 매개변수  | 타입                         | 설명                                             |
+| --------- | ---------------------------- | ------------------------------------------------ |
+| `monaco`  | `ZslMonaco`                  | 앱이 사용하는 Monaco Editor 객체.                |
+| `options` | `RegisterZslLanguageOptions` | 토큰을 나눌 `ZSL` 인스턴스를 지정하는 선택 인자. |
+
+`ZslMonaco.languages`에는 `getLanguages`, `register`, `setMonarchTokensProvider`, `registerDocumentSemanticTokensProvider`가 필요하다. `monaco-editor`와 `monaco-editor/editor`에서 가져온 네임스페이스를 모두 전달할 수 있다.
+
+`RegisterZslLanguageOptions.zsl`은 선택적인 읽기 전용 `ZSL` 속성이다. 생략하면 등록 시 기본 `ZSL` 인스턴스를 생성한다. `@rnd2/zsl/monaco`는 ESM 전용이므로 이 옵션의 타입은 본체 ESM 진입점(`import { ZSL } from '@rnd2/zsl'`)의 `ZSL`이다. CommonJS(`require`)로 가져온 `ZSL` 인스턴스를 넘기면 TypeScript가 타입 오류(TS2322)를 보고한다. 어댑터와 같은 ESM 진입점에서 `ZSL`을 가져와 넘긴다. 모델 원문이 인스턴스의 `maxInputLength`를 넘으면 semantic tokens 제공자가 빈 결과를 반환한다. 취소된 요청에는 `null`을 반환한다. [ZSL 옵션](zsl-options.md)
+
+이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자는 이전 것과 새 것 두 개가 함께 활성으로 남는다.
+
+반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
+
+## Semantic token 종류
+
+토큰 종류의 인덱스는 고정이다. modifier 목록은 비어 있고 각 토큰의 modifier 비트는 `0`이다.
+
+| 인덱스 | 이름            | 적용 대상                                           |
+| ------ | --------------- | --------------------------------------------------- |
+| 0      | `text`          | 템플릿의 일반 텍스트                                |
+| 1      | `delimiter.zsl` | 닫힌 표현식 구간의 `${`와 `}`                       |
+| 2      | `variable`      | 경로의 첫 구간과 함수·속성으로 분류되지 않은 식별자 |
+| 3      | `property`      | `::` 바로 뒤에 붙은 이름 키                         |
+| 4      | `function`      | `(`가 뒤따르는 등록 함수와 전용 구문 이름           |
+| 5      | `string`        | 문자열 리터럴과 따옴표로 감싼 경로 키               |
+| 6      | `number`        | 숫자 리터럴                                         |
+| 7      | `keyword`       | 경로 밖의 `true`, `false`, `null`                   |
+| 8      | `operator`      | 단항·이항 연산자, `?`, `:`, `::`                    |
+| 9      | `delimiter`     | 괄호와 쉼표                                         |
+| 10     | `invalid`       | `error` 토큰과 닫히지 않은 표현식 구간의 `${`       |
+
+Monarch 토크나이저는 일반 텍스트와 `${`, `}` 경계를 칠한다. semantic highlighting이 켜져 있으면 semantic tokens가 해당 범위의 Monarch 색을 덮는다.
+
+## 테마 규칙
+
+앱이 에디터 옵션에서 `'semanticHighlighting.enabled': true`를 설정한다. Monaco는 이 옵션을 기본 설정 서비스에만 반영한다. 첫 에디터의 `overrides`로 `configurationService`를 재정의하는 앱은 그 서비스에서 `editor.semanticHighlighting.enabled`를 `true`로 설정해야 한다. 앱의 테마 `rules`에는 위 표의 토큰 이름을 사용한다. `delimiter.zsl`의 점은 토큰 이름에 포함된다.
+
+`monaco-editor/editor` 경량 진입점을 쓰면 문서 semantic tokens 기능을 다른 Monaco API 호출보다 먼저 불러온다(정적 `import` 권장). Monaco standalone 서비스가 처음 초기화될 때 이미 등록된 기능만 활성화된다. 첫 에디터 생성뿐 아니라 `registerZslLanguage(monaco)`, `monaco.editor.defineTheme()`, `monaco.editor.setTheme()` 호출도 그 초기화를 일으킬 수 있다.
+
+```ts
+import 'monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js'
+```
+
+```ts
+monaco.editor.defineTheme('zsl-light', {
+  base: 'vs',
+  inherit: true,
+  colors: {},
+  rules: [
+    { token: 'delimiter.zsl', foreground: '805500' },
+    { token: 'property', foreground: '175F70' },
+    { token: 'function', foreground: '553080' },
+    { token: 'invalid', foreground: 'B91C1C' },
+  ],
+})
+
+monaco.editor.create(container, {
+  value: '알림: ${event::severity}',
+  language: 'zsl',
+  theme: 'zsl-light',
+  'semanticHighlighting.enabled': true,
+})
+```
+
+보통 첫 에디터를 생성하기 전에 ZSL 언어를 등록한다. Monaco는 standalone 서비스를 처음 초기화할 때만 `monaco.editor.create(container, options, overrides)`의 서비스 재정의(`overrides`)를 적용하고, `registerZslLanguage(monaco)`, `defineTheme()`, `setTheme()`도 그 초기화를 일으킬 수 있다. 서비스 재정의를 쓰는 앱은 다음 순서를 쓴다. 경량 진입점이면 semantic tokens 기능을 먼저 불러온다. `create(container, options, overrides)`로 첫 에디터를 만든다. 그 뒤에 테마를 정의·적용하고 `registerZslLanguage(monaco)`를 호출한 다음 모델 언어를 `'zsl'`로 설정한다. [공개 API 가이드](../api.md#rnd2zslmonaco)
