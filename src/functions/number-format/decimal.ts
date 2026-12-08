@@ -12,8 +12,9 @@ export function readDecimal(text: string): Decimal {
   }
 }
 
+// 번들러가 BigInt `**` 를 Math.pow 로 낮추면 브라우저에서 TypeError 가 나므로 문자열로 만든다.
 export function powerOfTen(exponent: number): bigint {
-  return 10n ** BigInt(exponent)
+  return BigInt(`1${'0'.repeat(exponent)}`)
 }
 
 export function roundRatio(numerator: bigint, denominator: bigint): bigint {
