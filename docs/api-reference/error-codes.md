@@ -16,7 +16,7 @@ toc_max_heading_level: 2
 new ZslSyntaxError(issues: readonly ZslIssue<'syntax'>[])
 ```
 
-`issues`에는 직접 생성한 오류에 담을 문법 진단을 전달한다. 아래 구체 오류의 생성자는 `span: ZslIssue['span']`을 받으며, 이 범위에 대한 문법 진단 하나를 생성한다. [소스 범위](zsl-issue.md)
+`issues`에는 직접 생성한 오류에 담을 문법 오류 세부 항목을 전달한다. 아래 구체 오류의 생성자는 `span: ZslIssue['span']`을 받으며, 이 범위에 대한 문법 오류 세부 항목 하나를 생성한다. [소스 범위](zsl-issue.md)
 
 ### ZslSyntaxError
 
@@ -28,7 +28,7 @@ new ZslSyntaxError([])
 
 ### ZslUnexpectedCharacterError
 
-`UNEXPECTED_CHARACTER`. 표현식에서 인식할 수 없는 문자소를 만났다. 진단 범위는 해당 문자소 전체다.
+`UNEXPECTED_CHARACTER`. 표현식에서 인식할 수 없는 문자소를 만났다. 오류 범위는 해당 문자소 전체다.
 
 ```ts
 zsl.compile('${1 + 😀}')
@@ -76,7 +76,7 @@ zsl.compile('${' + '9'.repeat(309) + '}')
 
 ### ZslMissingCallOpeningParenError
 
-`MISSING_CALL_OPENING_PAREN`. 식별자 뒤에 여는 괄호 `(`나 경로 구분자 `::`가 없다. 진단 범위는 식별자다.
+`MISSING_CALL_OPENING_PAREN`. 식별자 뒤에 여는 괄호 `(`나 경로 구분자 `::`가 없다. 오류 범위는 식별자다.
 
 ```ts
 zsl.compile('${FORMAT_NUM}')
@@ -84,7 +84,7 @@ zsl.compile('${FORMAT_NUM}')
 
 ### ZslUnknownFunctionError
 
-`UNKNOWN_FUNCTION`. 파서가 등록되지 않은 함수 호출을 만났다. 진단 범위는 함수 이름이다.
+`UNKNOWN_FUNCTION`. 파서가 등록되지 않은 함수 호출을 만났다. 오류 범위는 함수 이름이다.
 
 생성자는 `functionName: string`을 `span` 앞에 받는다.
 
@@ -102,7 +102,7 @@ zsl.compile('${1 +}')
 
 ### ZslConsecutiveUnaryOperatorError
 
-`CONSECUTIVE_UNARY_OPERATOR`. 단항 연산자의 피연산자 자리에 단항 연산자가 연달아 나왔다. 진단 범위는 두 번째 단항 연산자다. 괄호로 감싼 `-(-1)`과 이항 연산자 뒤의 `1 - -2`는 허용한다.
+`CONSECUTIVE_UNARY_OPERATOR`. 단항 연산자의 피연산자 자리에 단항 연산자가 연달아 나왔다. 오류 범위는 두 번째 단항 연산자다. 괄호로 감싼 `-(-1)`과 이항 연산자 뒤의 `1 - -2`는 허용한다.
 
 ```ts
 zsl.compile('${- -1}')
@@ -110,7 +110,7 @@ zsl.compile('${- -1}')
 
 ### ZslExpectedPathSegmentError
 
-`EXPECTED_PATH_SEGMENT`. `::` 뒤에 구간이 될 수 있는 식별자, 문자열 리터럴, `true`·`false`·`null` 또는 괄호로 감싼 표현식이 없다. 진단 범위는 `::` 뒤의 토큰이다. 입력이 끝나거나 `::` 앞뒤에 공백이 있으면 `::`다. [경로 연산자](../path.md)
+`EXPECTED_PATH_SEGMENT`. `::` 뒤에 구간이 될 수 있는 식별자, 문자열 리터럴, `true`·`false`·`null` 또는 괄호로 감싼 표현식이 없다. 오류 범위는 `::` 뒤의 토큰이다. 입력이 끝나거나 `::` 앞뒤에 공백이 있으면 `::`다. [경로 연산자](../path.md)
 
 ```ts
 zsl.compile('${event::0}')
@@ -119,7 +119,7 @@ zsl.compile('${event :: severity}')
 
 ### ZslExpectedPathArgumentError
 
-`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니거나, 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니다. 진단 범위는 경로가 아닌 첫 인자다. `EXIST`의 경로 뒤에 인자가 더 있으면 그 둘째 인자이고, `EXIST`에 인자가 없으면 `EXIST(...)` 전체다. 목록 연산은 인자 수 오류보다 이 오류를 먼저 보고한다.
+`EXPECTED_PATH_ARGUMENT`. `EXIST`의 괄호 안이 경로 하나가 아니거나, 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니다. 오류 범위는 경로가 아닌 첫 인자다. `EXIST`의 경로 뒤에 인자가 더 있으면 그 둘째 인자이고, `EXIST`에 인자가 없으면 `EXIST(...)` 전체다. 목록 연산은 인자 수 오류보다 이 오류를 먼저 보고한다.
 
 생성자는 `span` 뒤에 선택 인자 `syntaxName: string`을 받는다. 오류가 난 구문 이름이며 기본값은 `'EXIST'`다. 같은 이름의 속성에서 읽을 수 있다.
 
@@ -178,7 +178,7 @@ zsl.compile('값 ${1')
 new ZslValidationError(issues: readonly ZslIssue<'validation'>[])
 ```
 
-`issues`에는 직접 생성한 오류에 담을 검사·평가 진단을 전달한다. 구체 오류의 생성자는 `span: ZslIssue['span']`을 마지막 인자로 받고, 이 범위에 대한 검사·평가 진단 하나를 생성한다. 인자 수와 인자 타입 오류는 함수 이름과 필요한 인자 정보를 읽기 전용 속성으로 제공한다.
+`issues`에는 직접 생성한 오류에 담을 검사·평가 오류 세부 항목을 전달한다. 구체 오류의 생성자는 `span: ZslIssue['span']`을 마지막 인자로 받고, 이 범위에 대한 검사·평가 오류 세부 항목 하나를 생성한다. 인자 수와 인자 타입 오류는 함수 이름과 필요한 인자 정보를 읽기 전용 속성으로 제공한다.
 
 ### ZslValidationError
 
@@ -203,7 +203,7 @@ zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 
 ### ZslInvalidArgumentCountError
 
-`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 진단 범위는 호출 전체다.
+`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 오류 범위는 호출 전체다.
 
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 
@@ -273,7 +273,7 @@ zsl
 
 ### ZslInvalidPathKeyTypeError
 
-`INVALID_PATH_KEY_TYPE`. 경로의 계산 구간이 문자열이 아닌 값으로 평가됐다. 진단 범위는 괄호를 포함한 계산 구간이다. [경로 연산자](../path.md)
+`INVALID_PATH_KEY_TYPE`. 경로의 계산 구간이 문자열이 아닌 값으로 평가됐다. 오류 범위는 괄호를 포함한 계산 구간이다. [경로 연산자](../path.md)
 
 ```ts
 zsl.compile('${event::(1)}').evaluate()
@@ -281,7 +281,7 @@ zsl.compile('${event::(1)}').evaluate()
 
 ### ZslInvalidPathResultError
 
-`INVALID_PATH_RESULT`. 평가 중 경로의 최종값이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 진단 범위는 경로 전체다.
+`INVALID_PATH_RESULT`. 평가 중 경로의 최종값이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 오류 범위는 경로 전체다.
 
 ```ts
 zsl.compile('${event::value}').evaluate({ event: { value: {} } })
@@ -289,7 +289,7 @@ zsl.compile('${event::value}').evaluate({ event: { value: {} } })
 
 ### ZslInvalidListTargetError
 
-`INVALID_LIST_TARGET`. 평가 중 목록 연산의 경로 값이 배열이 아니다. 경로를 조회할 수 없거나 값이 `null`인 경우도 포함된다. 진단 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
+`INVALID_LIST_TARGET`. 평가 중 목록 연산의 경로 값이 배열이 아니다. 경로를 조회할 수 없거나 값이 `null`인 경우도 포함된다. 오류 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
 
 ```ts
 zsl.compile('${COUNT(event::ips)}').evaluate({ event: {} })
@@ -297,7 +297,7 @@ zsl.compile('${COUNT(event::ips)}').evaluate({ event: {} })
 
 ### ZslInvalidListItemError
 
-`INVALID_LIST_ITEM`. 평가 중 `JOIN`이나 `CONTAINS`가 읽은 항목이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 진단 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
+`INVALID_LIST_ITEM`. 평가 중 `JOIN`이나 `CONTAINS`가 읽은 항목이 문자열, 불리언, `null`, 유한한 `number`, `bigint`에 해당하지 않는다. 오류 범위는 경로 전체다. [목록 연산](../path.md#목록-연산)
 
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 
@@ -319,7 +319,7 @@ zsl.compile('${1 ? 2 : 3}').evaluate()
 
 ### ZslDivisionByZeroError
 
-`DIVISION_BY_ZERO`. `/` 또는 `%`의 오른쪽 피연산자가 `0`, `-0`, `0n`이다. 진단 범위는 오른쪽 피연산자다.
+`DIVISION_BY_ZERO`. `/` 또는 `%`의 오른쪽 피연산자가 `0`, `-0`, `0n`이다. 오류 범위는 오른쪽 피연산자다.
 
 ```ts
 zsl.compile('${1 / 0}').evaluate()
@@ -336,7 +336,7 @@ zsl.compile('${' + '9'.repeat(308) + ' * 2}').evaluate()
 
 ### ZslInvalidArithmeticOperandTypeError
 
-`INVALID_ARITHMETIC_OPERAND_TYPE`. 단항 `-`나 이항 `-`, `*`, `/`, `%`, 또는 문자열이 없는 `+`의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다. `+`는 한쪽 이상이 문자열이면 문자열을 연결하므로 두 피연산자 모두 문자열이 아닐 때만 이 오류가 발생한다. 진단 범위는 해당 피연산자이며, `+`에서는 왼쪽부터 첫 번째 비숫자 피연산자다.
+`INVALID_ARITHMETIC_OPERAND_TYPE`. 단항 `-`나 이항 `-`, `*`, `/`, `%`, 또는 문자열이 없는 `+`의 피연산자를 평가한 값이 `number`나 `bigint`에 해당하지 않는다. `+`는 한쪽 이상이 문자열이면 문자열을 연결하므로 두 피연산자 모두 문자열이 아닐 때만 이 오류가 발생한다. 오류 범위는 해당 피연산자이며, `+`에서는 왼쪽부터 첫 번째 비숫자 피연산자다.
 
 ```ts
 zsl.compile('${1 + true}').evaluate()
@@ -346,7 +346,7 @@ zsl.compile("${-'a'}").evaluate()
 
 ### ZslInvalidComparisonOperandTypeError
 
-`INVALID_COMPARISON_OPERAND_TYPE`. 크기 비교에 숫자 이외의 값이 나왔다. 진단 범위는 해당 피연산자다.
+`INVALID_COMPARISON_OPERAND_TYPE`. 크기 비교에 숫자 이외의 값이 나왔다. 오류 범위는 해당 피연산자다.
 
 ```ts
 zsl.compile('${1 < null}').evaluate()

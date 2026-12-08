@@ -14,9 +14,9 @@ interface ZslIssue<
 
 ## 타입 매개변수
 
-| 이름   | 허용값                     | 설명                                         |
-| ------ | -------------------------- | -------------------------------------------- |
-| `Kind` | `'syntax' \| 'validation'` | 진단 종류. 생략하면 두 종류를 모두 허용한다. |
+| 이름   | 허용값                     | 설명                                              |
+| ------ | -------------------------- | ------------------------------------------------- |
+| `Kind` | `'syntax' \| 'validation'` | 세부 항목 종류. 생략하면 두 종류를 모두 허용한다. |
 
 ## 속성
 
@@ -28,11 +28,11 @@ interface ZslIssue<
 
 ## 설명
 
-진단은 [`ZslError.issues`](zsl-error.md)에서 읽는다. 오류 원인을 분기하려면 오류 클래스의 `code`를 사용한다. 원문에서 문제 구간을 표시하려면 `source.slice(span.start, span.end)`를 사용한다.
+오류 세부 항목은 [`ZslError.issues`](zsl-error.md)에서 읽는다. 오류 원인을 분기하려면 오류 클래스의 `code`를 사용한다. 원문에서 문제 구간을 표시하려면 `source.slice(span.start, span.end)`를 사용한다.
 
 ## 예제
 
-0으로 나누는 오류에서 분모를 가리키는 진단을 읽는다.
+0으로 나누는 오류에서 분모를 가리키는 오류 세부 항목을 읽는다.
 
 ```ts
 import { ZSL, ZslValidationError, type ZslIssue } from '@rnd2/zsl'

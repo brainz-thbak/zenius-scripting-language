@@ -75,7 +75,7 @@ export default function PlaygroundPage() {
   return (
     <Layout
       title="플레이그라운드"
-      description="ZSL 템플릿을 브라우저에서 평가하고 결과와 진단을 확인하세요."
+      description="ZSL 템플릿을 브라우저에서 평가하고 결과와 오류를 확인하세요."
     >
       <main className="zsl-playground">
         <header className="zsl-intro">

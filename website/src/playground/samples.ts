@@ -152,7 +152,7 @@ export const samples: readonly [Sample, ...Sample[]] = [
   {
     id: 'error',
     name: '오류 위치 찾기',
-    description: '0으로 나누고 진단 범위 확인하기',
+    description: '0으로 나누고 오류 범위 확인하기',
     input: {
       source: '계산: ${12 / 0}',
       context: '{}',

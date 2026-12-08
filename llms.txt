@@ -8,7 +8,7 @@ ZSL은 JavaScript가 아니다. 표현식을 작성하거나 설명할 때 다�
 - 컨텍스트 값은 경로 연산자 `::`로 읽는다(`event::severity`). `.` 속성 접근, `[]` 인덱싱, 메서드 호출은 없다. 공백·비ASCII 문자가 든 키와 배열 인덱스는 문자열 구간으로 쓴다(`event::'source ip'`, `items::'0'`).
 - 변수 선언, 할당, 함수 선언, 제어문, JavaScript 전역은 쓸 수 없다. 함수는 등록된 대문자 내장 함수(`FORMAT_NUM`, `FORMAT_DATE`, `NUM`, `DATE`)와 경로 구문(`EXIST`, `COUNT`, `JOIN`, `CONTAINS`)만 호출할 수 있으며 이름은 대소문자를 구분한다.
 - 연산자는 값을 암묵적으로 변환하지 않는다. 숫자 연산에는 숫자, 논리 연산과 조건에는 불리언이 필요하다. 한쪽이 문자열인 `+`만 문자열 연결로 동작한다. 문자열로 받은 숫자나 날짜를 비교하려면 `NUM`, `DATE`로 바꾼다.
-- 오류는 클래스 이름이나 메시지가 아니라 `code`(예: `DIVISION_BY_ZERO`)로 판별한다. 진단 범위는 템플릿 원문 기준 UTF-16 코드 단위 오프셋이다.
+- 오류는 클래스 이름이나 메시지가 아니라 `code`(예: `DIVISION_BY_ZERO`)로 판별한다. 오류 범위는 템플릿 원문 기준 UTF-16 코드 단위 오프셋이다.
 
 ```ts
 import { ZSL } from '@rnd2/zsl'
@@ -69,7 +69,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 - [ZslToken](docs/api-reference/token.md): 토큰 종류 16개(`ZslTokenKind`), 원문 범위, 오류 정보, 닫힘 여부 타입
 - [ZslOptions](docs/api-reference/zsl-options.md): `maxInputLength`, `maxOutputLength` 설정
 - [ZslError](docs/api-reference/zsl-error.md): 모든 ZSL 오류의 추상 기본 클래스와 `code`, `issues`
-- [ZslIssue](docs/api-reference/zsl-issue.md): 진단 메시지와 원문 범위
+- [ZslIssue](docs/api-reference/zsl-issue.md): 오류 세부 항목의 메시지와 원문 범위
 - [오류 클래스와 코드](docs/api-reference/error-codes.md): 공개 오류 클래스별 발생 조건과 `code`
 
 ## Optional
