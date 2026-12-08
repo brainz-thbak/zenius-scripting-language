@@ -28,7 +28,7 @@ interface ZslIssue<
 
 ## 설명
 
-오류 세부 항목은 [`ZslError.issues`](zsl-error.md)에서 읽는다. 오류 원인을 분기하려면 오류 클래스의 `code`를 사용한다. 원문에서 문제 구간을 표시하려면 `source.slice(span.start, span.end)`를 사용한다.
+오류 세부 항목은 [`ZslError.issues`](zsl-error.md)에서 읽는다. 에디터에 컴파일·검사 오류 위치를 표시할 때는 [`ZSL.diagnose()`](diagnose.md)가 돌려주는 진단을 쓴다. `diagnose()`는 평가 오류를 보고하지 않으므로, `evaluate()`가 던진 오류의 위치는 그 오류의 `issues`에서 읽는다. 오류 원인을 분기하려면 오류 클래스의 `code`를 사용한다. 원문에서 문제 구간을 표시하려면 `source.slice(span.start, span.end)`를 사용한다.
 
 ## 예제
 
@@ -54,5 +54,6 @@ try {
 ## 관련 항목
 
 - [`ZslError`](zsl-error.md)
+- [`ZSL.diagnose()`](diagnose.md)
 - [오류 클래스와 코드](error-codes.md)
 - [`Expression.getAstSnapshot()`](ast-snapshot.md)

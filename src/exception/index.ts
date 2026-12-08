@@ -23,7 +23,7 @@ export {
   ZslUnterminatedStringError,
   ZslUnterminatedTemplateExpressionError,
 } from './syntax-error.js'
-export type { ZslIssue } from './types.js'
+export type { ZslDiagnostic, ZslIssue } from './types.js'
 export { ZslUnsupportedExpressionNodeError } from './unsupported-expression-node-error.js'
 export {
   ZslDivisionByZeroError,

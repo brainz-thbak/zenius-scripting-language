@@ -343,6 +343,20 @@ describe('ZSL errors', () => {
     })
   })
 
+  it('throws only the first segment error when several segments fail', () => {
+    assert.throws(
+      () => zsl.compile('${a} ${1 +} ${2 *}'),
+      (error: unknown) => {
+        expect(error).toBeInstanceOf(ZslMissingCallOpeningParenError)
+        expect(error).toMatchObject({
+          code: 'MISSING_CALL_OPENING_PAREN',
+          issues: [{ span: { start: 2, end: 3 } }],
+        })
+        return true
+      },
+    )
+  })
+
   it('reports UNKNOWN_FUNCTION at the original template function name', () => {
     assert.throws(
       () => zsl.compile('😀 ${true || missing()}'),

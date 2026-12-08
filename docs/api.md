@@ -1,6 +1,6 @@
 # 공개 API
 
-패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslIssue`, `ZslOptions`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
+패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslDiagnostic`, `ZslIssue`, `ZslOptions`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
 
 각 공개 항목의 시그니처, 매개변수, 반환값과 예제는 [API 레퍼런스](api-reference/index.md)에서 확인한다.
 
@@ -113,3 +113,27 @@ zsl.tokenize('알림: ${event::')
 - 인자 수와 타입 오류는 `functionName`을 제공한다. 인자 수 오류에는 `expectedArguments`와 `actualArguments`가 있다. 인자 타입 오류의 `expectedType`은 필요한 인자 타입이다. [오류 클래스와 코드](api-reference/error-codes.md)
 
 지원하지 않는 표현식 노드가 AST에 있으면 `getAstSnapshot()`은 `ZslUnsupportedExpressionNodeError`를 던진다. 오류 코드는 `UNSUPPORTED_EXPRESSION_NODE`이며 `issues`는 빈 배열이다. [AST 오류 클래스](../src/exception/unsupported-expression-node-error.ts)
+
+### 진단
+
+`diagnose(source)`는 컴파일·검사 오류를 예외 대신 진단 배열(`readonly ZslDiagnostic[]`)로 돌려준다. 에디터가 오류 위치에 밑줄을 그릴 때 쓴다. [진단 레퍼런스](api-reference/diagnose.md) · [진단 타입](../src/exception/types.ts)
+
+- 각 진단은 `{ code, message, span }`이다. `code`는 오류의 `code`, `message`와 `span`은 오류 세부 항목의 값이다. 입력 길이 초과 진단의 `message`는 오류의 `message`이고 `span`은 한도를 넘은 범위다. `ZslIssue`의 `kind`는 담지 않는다.
+- `${...}` 구간마다 첫 오류 하나를 원문 순서로 낸다. 오류가 없으면 빈 배열이다. 한 구간 안의 두 번째 오류는 보고하지 않는다.
+- `${...}` 구간에서 난 오류라면 첫 진단은 `compile()`이 던지는 오류와 `code`·`span`이 같다. 입력 길이 초과는 `code`만 같다. 한 구간 안의 오류 순서도 `compile()`과 같다.
+- 컴파일·검사 단계의 오류만 보고한다. `evaluate()`에서 나는 오류는 다루지 않는다.
+- 원문 길이가 `maxInputLength`를 넘으면 파싱하지 않고 `INPUT_LENGTH_LIMIT_EXCEEDED` 진단 하나만 `[maxInputLength, source.length)` 범위로 돌려준다. 원문의 다른 오류는 보고하지 않는다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`을 던진다.
+- 문법·검사 오류만 진단으로 바꾼다. 그 밖의 예외는 엔진 내부 오류이므로 호출을 멈추고 원래 예외를 그대로 던진다.
+
+```ts
+import { ZSL } from '@rnd2/zsl'
+
+const zsl = new ZSL()
+
+zsl.diagnose('${a} ${1 +} ${2 *}').map(({ code, span }) => [code, span])
+// [
+//   ['MISSING_CALL_OPENING_PAREN', { start: 2, end: 3 }],
+//   ['MISSING_OPERAND', { start: 10, end: 10 }],
+//   ['MISSING_OPERAND', { start: 17, end: 17 }],
+// ]
+```

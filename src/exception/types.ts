@@ -7,3 +7,9 @@ export interface ZslIssue<
   readonly message: string
   readonly span: SourceSpan
 }
+
+export interface ZslDiagnostic {
+  readonly code: string
+  readonly message: string
+  readonly span: SourceSpan
+}

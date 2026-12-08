@@ -43,6 +43,7 @@ expression.evaluate() // '합계: 10'
 
 - [`ZSL`](zsl.md)
 - [`ZSL.tokenize()`](tokenize.md)
+- [`ZSL.diagnose()`](diagnose.md)
 - [`Expression.evaluate()`](evaluate.md)
 - [오류 클래스와 코드](error-codes.md)
 - [템플릿 문법](../language.md#템플릿)

@@ -1,9 +1,10 @@
 import {
+  type ZslDiagnostic,
   ZslInputLengthLimitExceededError,
   ZslInvalidSourceTypeError,
 } from '../exception/index.js'
 import { Expression } from '../expression/index.js'
-import { compileTemplate } from '../template/template.js'
+import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
 import type { ZslOptions, ZslToken } from './types.js'
 
@@ -17,6 +18,7 @@ export class ZSL {
   constructor(options?: ZslOptions) {
     this.compile = this.compile.bind(this)
     this.tokenize = this.tokenize.bind(this)
+    this.diagnose = this.diagnose.bind(this)
     if (
       options !== undefined &&
       (typeof options !== 'object' ||
@@ -43,15 +45,48 @@ export class ZSL {
     validateSource(this, source)
     return tokenizeTemplate(source)
   }
+
+  diagnose(source: string): readonly ZslDiagnostic[] {
+    validateSourceType(source)
+    const maxInputLength = this.maxInputLength
+    if (maxInputLength !== undefined && source.length > maxInputLength) {
+      const error = new ZslInputLengthLimitExceededError(maxInputLength)
+      return [
+        {
+          code: error.code,
+          message: error.message,
+          span: { start: maxInputLength, end: source.length },
+        },
+      ]
+    }
+
+    const diagnostics: ZslDiagnostic[] = []
+    for (const result of readTemplate(source)) {
+      if (result.kind !== 'error') {
+        continue
+      }
+      // 구간마다 진단은 하나다. 오류 세부 항목이 여럿이어도 첫 항목만 쓴다.
+      const { code, issues } = result.error
+      const [issue] = issues
+      if (issue !== undefined) {
+        diagnostics.push({ code, message: issue.message, span: issue.span })
+      }
+    }
+    return diagnostics
+  }
 }
 
 function validateSource(zsl: ZSL, source: unknown): asserts source is string {
-  if (typeof source !== 'string') {
-    throw new ZslInvalidSourceTypeError()
-  }
+  validateSourceType(source)
   const maxInputLength = zsl.maxInputLength
   if (maxInputLength !== undefined && source.length > maxInputLength) {
     throw new ZslInputLengthLimitExceededError(maxInputLength)
+  }
+}
+
+function validateSourceType(source: unknown): asserts source is string {
+  if (typeof source !== 'string') {
+    throw new ZslInvalidSourceTypeError()
   }
 }
 
