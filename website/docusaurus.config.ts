@@ -24,6 +24,18 @@ function publishMarkdownSources(): Plugin {
   }
 }
 
+function excludeMonacoFromServer(): Plugin {
+  return {
+    name: 'zsl-browser-only-monaco',
+    configureWebpack(_config, isServer) {
+      if (isServer) {
+        return { resolve: { alias: { './ZslMonacoEditor$': false } } }
+      }
+      return {}
+    },
+  }
+}
+
 const config: Config = {
   title: 'ZSL',
   url: process.env.ZSL_SITE_URL || `https://${organizationName}.github.io`,
@@ -66,7 +78,7 @@ const config: Config = {
       } satisfies Options,
     ],
   ],
-  plugins: [publishMarkdownSources],
+  plugins: [publishMarkdownSources, excludeMonacoFromServer],
   themeConfig: {
     colorMode: {
       defaultMode: 'dark',

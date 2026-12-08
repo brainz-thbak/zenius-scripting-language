@@ -18,6 +18,7 @@ import {
   quickReference,
   samples,
 } from '../playground/samples'
+import { ZslEditor, type ZslEditorHandle } from '../playground/ZslEditor'
 
 type ResultView = 'output' | 'ast'
 type CopyState = { text: string; status: 'copied' | 'unavailable' }
@@ -28,7 +29,7 @@ export default function PlaygroundPage() {
   const [input, setInput] = useState(samples[0].input)
   const [view, setView] = useState<ResultView>('output')
   const [copyState, setCopyState] = useState<CopyState | null>(null)
-  const templateInput = useRef<HTMLTextAreaElement>(null)
+  const templateInput = useRef<ZslEditorHandle>(null)
   const context = useMemo(() => parseContext(input.context), [input.context])
   const result = useMemo(
     () => evaluate(input.source, context),
@@ -41,19 +42,19 @@ export default function PlaygroundPage() {
   const copyStatus = copyState?.text === resultText ? copyState.status : null
 
   function selectSample(sampleInput: PlaygroundInput) {
-    editInput(sampleInput)
+    editInput(() => sampleInput)
     setView('output')
   }
 
-  function editInput(nextInput: PlaygroundInput) {
-    setInput(nextInput)
+  function editInput(
+    updateInput: (previous: PlaygroundInput) => PlaygroundInput,
+  ) {
+    setInput(updateInput)
     setCopyState(null)
   }
 
   function selectIssue(start: number, end: number) {
-    const editor = templateInput.current
-    editor?.focus()
-    editor?.setSelectionRange(start, end)
+    templateInput.current?.selectRange(start, end)
   }
 
   function selectResultView(nextView: ResultView) {
@@ -92,21 +93,17 @@ export default function PlaygroundPage() {
 
         <div className="zsl-workspace">
           <div className="zsl-workspace-main">
-            <CodeEditor
-              id="zsl-template"
-              label="템플릿"
-              language="ZSL"
+            <ZslEditor
+              ref={templateInput}
               value={input.source}
-              inputRef={templateInput}
-              onChange={(source) => editInput({ ...input, source })}
+              onChange={(source) =>
+                editInput((previous) => ({ ...previous, source }))
+              }
             />
             <CodeEditor
-              id="zsl-context"
-              label="컨텍스트"
-              language="JSON"
               value={input.context}
-              onChange={(nextContext) =>
-                editInput({ ...input, context: nextContext })
+              onChange={(context) =>
+                editInput((previous) => ({ ...previous, context }))
               }
             />
             <section

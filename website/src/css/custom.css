@@ -229,10 +229,10 @@
   contain: size;
 }
 
-.zsl-editor textarea {
+.zsl-editor > textarea {
   display: block;
   width: 100%;
-  height: 7rem;
+  height: 11rem;
   min-height: 5.5rem;
   padding: 0.875rem 0.9375rem;
   resize: vertical;
@@ -246,21 +246,81 @@
   tab-size: 2;
 }
 
-.zsl-editor--zsl textarea {
-  color: var(--zsl-accent);
-}
-
-.zsl-editor--json textarea {
-  height: 11rem;
-}
-
-.zsl-editor textarea::placeholder {
+.zsl-editor > textarea::placeholder {
   color: var(--zsl-muted);
 }
 
-.zsl-editor textarea::selection {
+.zsl-editor > textarea::selection {
   background: var(--zsl-accent);
   color: var(--zsl-editor);
+}
+
+.zsl-editor--monaco,
+.zsl-editor-fallback {
+  height: 7.75rem;
+  background: var(--zsl-editor);
+}
+
+.zsl-editor--monaco {
+  position: relative;
+  min-width: 0;
+  min-height: 5.5rem;
+  resize: vertical;
+  overflow: hidden;
+}
+
+.zsl-editor--monaco:focus-within::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 1px solid var(--zsl-accent);
+  content: "";
+  pointer-events: none;
+}
+
+.zsl-editor--monaco .margin::after {
+  position: absolute;
+  inset: 0 9px 0 auto;
+  border-right: 1px solid var(--zsl-border);
+  content: "";
+  pointer-events: none;
+}
+
+.zsl-editor-fallback {
+  display: flex;
+  overflow: auto;
+  font: 14px / 23px var(--ifm-font-family-monospace);
+}
+
+.zsl-editor-fallback > .zsl-editor-gutter {
+  position: sticky;
+  left: 0;
+  flex: 0 0 calc(3ch + 3px);
+  min-width: 0;
+  padding: 14px 3px 14px 0;
+  overflow: visible;
+  background: var(--zsl-editor);
+  contain: none;
+}
+
+.zsl-editor-fallback > pre {
+  flex: 1 0 auto;
+  margin: 0;
+  padding: 14px 12px 14px 9px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--zsl-fg);
+  font: inherit;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.zsl-editor-load-error {
+  margin: 0;
+  padding: 0.5rem 0.9375rem;
+  border-top: 1px solid var(--zsl-border);
+  color: var(--zsl-muted);
+  font-size: 0.8125rem;
 }
 
 .zsl-action,
@@ -571,7 +631,8 @@
   }
 
   .zsl-panel-heading,
-  .zsl-editor textarea {
+  .zsl-editor > textarea,
+  .zsl-editor-load-error {
     padding-inline: 0.6875rem;
   }
 
