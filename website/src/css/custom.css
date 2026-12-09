@@ -278,6 +278,11 @@
   pointer-events: none;
 }
 
+.zsl-editor--monaco .monaco-resizable-hover {
+  /* biome-ignore lint/complexity/noImportantStyles: Monaco가 hover 루트에 z-index를 인라인으로 지정한다. */
+  z-index: calc(var(--ifm-z-index-fixed) + 1) !important;
+}
+
 .zsl-editor--monaco .margin::after {
   position: absolute;
   inset: 0 9px 0 auto;

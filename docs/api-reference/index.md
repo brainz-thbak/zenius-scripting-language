@@ -23,6 +23,7 @@
 ## Monaco Editor
 
 - [`registerZslLanguage()`](monaco.md)는 ZSL 언어와 하이라이트 제공자를 등록한다.
+- [`attachZsl()`](monaco.md#attachzsl)은 에디터 모델을 진단하고 오류 마커를 표시한다.
 
 ## 오류와 진단
 

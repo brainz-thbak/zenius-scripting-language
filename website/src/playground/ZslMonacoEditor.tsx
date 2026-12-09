@@ -4,6 +4,8 @@ import 'monaco-editor/features/clipboard/register'
 import 'monaco-editor/features/codicon/register'
 import 'monaco-editor/features/contextmenu/register'
 import 'monaco-editor/features/find/register'
+import 'monaco-editor/features/gotoError/register'
+import 'monaco-editor/features/hover/register'
 import 'monaco-editor/features/lineSelection/register'
 import 'monaco-editor/features/linesOperations/register'
 import 'monaco-editor/features/multicursor/register'
@@ -12,7 +14,7 @@ import 'monaco-editor/features/wordOperations/register'
 import 'monaco-editor/features/wordPartOperations/register'
 import 'monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js'
 import type { ColorMode } from '@docusaurus/theme-common'
-import { registerZslLanguage } from '@rnd2/zsl/monaco'
+import { attachZsl, registerZslLanguage } from '@rnd2/zsl/monaco'
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import type { ZslEditorHandle } from './ZslEditor'
 
@@ -165,6 +167,7 @@ export default function ZslMonacoEditor({
       'semanticHighlighting.enabled': true,
       tabFocusMode: true,
       automaticLayout: true,
+      fixedOverflowWidgets: true,
       ariaLabel: '템플릿',
       // 기본값 'auto' 는 화면 읽기 프로그램을 감지하기 전까지 접근성 트리에 원문을 내지 않는다.
       accessibilitySupport: 'on',
@@ -208,6 +211,14 @@ export default function ZslMonacoEditor({
     editorRef.current = editor
     const model = editor.getModel()
     model?.setEOL(monaco.editor.EndOfLineSequence.LF)
+    let handle: ReturnType<typeof attachZsl>
+    try {
+      handle = attachZsl(monaco, editor)
+    } catch (error) {
+      editorRef.current = null
+      editor.dispose()
+      throw error
+    }
     const changes = editor.onDidChangeModelContent(() => {
       if (!isSyncing.current) latest.current.onChange(editor.getValue())
     })
@@ -215,6 +226,7 @@ export default function ZslMonacoEditor({
     void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
 
     return () => {
+      handle.dispose()
       changes.dispose()
       editorRef.current = null
       editor.dispose()
@@ -222,11 +234,23 @@ export default function ZslMonacoEditor({
   }, [])
 
   useLayoutEffect(() => {
-    const model = editorRef.current?.getModel()
+    const editor = editorRef.current
+    if (!editor) return
+    const model = editor.getModel()
     if (!model || model.getValue() === value) return
 
     isSyncing.current = true
     try {
+      const markerController = editor.getContribution(
+        'editor.contrib.markerController',
+      )
+      if (
+        markerController &&
+        'close' in markerController &&
+        typeof markerController.close === 'function'
+      ) {
+        markerController.close(false)
+      }
       model.setValue(value)
       // 한 줄 값을 넣으면 모델 줄바꿈이 OS 기본값(Windows 는 CRLF)으로 돌아간다.
       model.setEOL(monaco.editor.EndOfLineSequence.LF)

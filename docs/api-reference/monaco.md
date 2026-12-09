@@ -1,6 +1,6 @@
 # Monaco Editor 연동
 
-ESM 진입점 `@rnd2/zsl/monaco`는 ZSL 언어와 토큰 제공자를 앱의 Monaco Editor에 등록한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
+ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰 제공자를 등록하고, 에디터에 진단 마커를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
 
 ## `registerZslLanguage()`
 
@@ -23,6 +23,38 @@ registerZslLanguage(
 이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자는 이전 것과 새 것 두 개가 함께 활성으로 남는다.
 
 반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
+
+## `attachZsl()`
+
+```ts
+attachZsl<Model extends ZslMarkerModel>(
+  monaco: ZslMarkerMonaco<Model>,
+  editor: ZslMarkerEditor<Model>,
+  options?: AttachZslOptions,
+): IDisposable
+```
+
+| 공개 타입                | 필요한 멤버 또는 값                                                       |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `ZslMarkerMonaco<Model>` | `editor.setModelMarkers`                                                  |
+| `ZslMarkerEditor<Model>` | `getModel`, `onDidChangeModelContent`, `onDidChangeModel`, `onDidDispose` |
+| `ZslMarkerModel`         | `uri`, `getValue`, `getValueLength`, `getPositionAt`, `validateRange`     |
+| `AttachZslOptions`       | `{ readonly zsl?: ZSL \| undefined }`                                     |
+
+`getModel()`은 `Model` 또는 `null`을 반환한다. `editor.setModelMarkers()`는 그 `Model`을 받을 수 있어야 한다. `ZslMarkerMonaco`와 `ZslMarkerEditor`의 기본 타입 인자는 `ZslMarkerModel`이다. Monaco 네임스페이스와 실제 에디터를 전달하면 `Model`은 `ITextModel`로 추론된다.
+
+연결은 모델의 언어를 확인하지 않고 모델 원문을 ZSL로 진단한다. `options.zsl`을 생략하면 기본 `ZSL` 인스턴스를 생성한다. 하이라이트와 진단에 같은 입력 한도를 적용하려면 `registerZslLanguage()`와 `attachZsl()`에 같은 `ZSL` 인스턴스를 넘긴다.
+
+연결 직후와 모델 내용이 바뀔 때마다 동기로 진단한다. 모델 길이가 입력 한도 안이면 `ZSL.diagnose()`를 실행한다. Monaco는 모델 URI와 owner로 마커를 저장한다. 연결은 `uri.toString()`으로 URI를 식별하고 `'zsl'`을 owner로 사용한다. 진단의 `code`와 `message`는 `MarkerSeverity.Error`(`8`)로 표시한다. 진단 범위의 시작과 끝을 `getPositionAt()`으로 바꾼 다음 `validateRange()`로 확정한다. 빈 범위도 그대로 전달한다.
+
+모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽거나 `ZSL.diagnose()`를 실행하지 않고 `INPUT_LENGTH_LIMIT_EXCEEDED` 마커 하나를 만든다. 메시지는 `ZSL.diagnose()`와 같고, 진단 범위는 입력 한도부터 모델 끝까지이고, 마커 좌표는 다른 진단과 같이 `validateRange()`가 보정한 결과를 따른다. [ZSL.diagnose()](diagnose.md)
+
+- 모델 없이 연결하면 이벤트만 구독한다. 모델이 바뀌면 이전 모델의 자기 마커를 비우고 새 모델이 있을 때 즉시 진단한다.
+- 반환된 `IDisposable`의 `dispose()`는 구독을 끊고 기억한 모델의 자기 마커를 지운다. 에디터를 해제해도 연결이 자동으로 해제된다. 이미 해제된 핸들을 다시 호출해도 아무 동작도 하지 않는다.
+- 같은 에디터에 `attachZsl()`을 다시 호출하면 이전 연결을 해제하고 교체한다. 교체된 핸들의 `dispose()`는 아무 동작도 하지 않는다.
+- 한 모델에는 동시에 한 연결만 둔다. 각 `monaco.editor` 객체에서 모델 URI마다 마지막으로 마커를 쓴 연결만 그 마커를 지울 수 있다. 모델을 다른 에디터로 옮기거나 같은 URI로 다시 열 때 이전 연결을 해제해도 새 연결의 마커가 남는다.
+
+`getValue()`나 `diagnose()`에서 예외가 발생하면 연결은 그 모델의 자기 마커를 비운다. 내용 변경이나 모델 교체 중이면 리스너가 같은 예외를 동기로 던진다. Monaco는 리스너 예외를 격리해 `onUnexpectedError`에 넘기고, 취소 예외를 제외한 나머지를 오류 처리기에 보고한다. 연결 직후 원문을 읽거나 진단하는 중에 예외가 나면 구독을 해제하고 호출자에게 같은 예외를 던진다.
 
 ## Semantic token 종류
 
@@ -52,6 +84,13 @@ Monarch 토크나이저는 일반 텍스트와 `${`, `}` 경계를 칠한다. se
 
 ```ts
 import 'monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js'
+```
+
+경량 진입점에서 진단 메시지를 표시하려면 대상 에디터를 생성하기 전에 마우스 hover용 `monaco-editor/features/hover/register`와 F8 오류 이동용 `monaco-editor/features/gotoError/register`를 불러온다.
+
+```ts
+import 'monaco-editor/features/hover/register'
+import 'monaco-editor/features/gotoError/register'
 ```
 
 ```ts

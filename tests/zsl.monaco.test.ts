@@ -1,7 +1,13 @@
-import type { languages } from 'monaco-editor'
-import { describe, expect, it } from 'vitest'
+import type { IRange, languages } from 'monaco-editor'
+import { describe, expect, it, vi } from 'vitest'
 import { ZSL } from '../src/zsl/index.js'
-import { registerZslLanguage, type ZslMonaco } from '../src/zsl/monaco.js'
+import {
+  attachZsl,
+  registerZslLanguage,
+  type ZslMarkerModel,
+  type ZslMarkerMonaco,
+  type ZslMonaco,
+} from '../src/zsl/monaco.js'
 
 function mockMonaco() {
   const events: string[] = []
@@ -12,7 +18,9 @@ function mockMonaco() {
       | PromiseLike<languages.IMonarchLanguage>
     semantic?: languages.DocumentSemanticTokensProvider
   } = {}
-  const monaco: ZslMonaco = {
+  const setModelMarkers = vi.fn<ZslMarkerMonaco['editor']['setModelMarkers']>()
+  const monaco = {
+    editor: { setModelMarkers },
     languages: {
       getLanguages: () => registered,
       register(language) {
@@ -40,17 +48,29 @@ function mockMonaco() {
         }
       },
     },
-  }
-  return { monaco, events, active }
+  } satisfies ZslMonaco & ZslMarkerMonaco
+  return { monaco, events, active, setModelMarkers }
 }
 
+let mockModelId = 0
+
 function mockModel(source: string) {
-  const lineStarts = [0]
-  for (const eol of source.matchAll(/\r\n?|\n/g)) {
-    lineStarts.push(eol.index + eol[0].length)
+  const uri = `inmemory://test/${++mockModelId}.zsl`
+  let lineStarts: number[]
+  let lines: string[]
+  function setValue(value: string) {
+    source = value
+    lineStarts = [0]
+    for (const eol of source.matchAll(/\r\n?|\n/g)) {
+      lineStarts.push(eol.index + eol[0].length)
+    }
+    lines = source.split(/\r\n?|\n/)
   }
-  const lines = source.split(/\r\n?|\n/)
+  setValue(source)
+  const getLineMaxColumn = (line: number) => lines[line - 1].length + 1
   return {
+    uri: { toString: () => uri },
+    setValue,
     getValue: () => source,
     getValueLength: () => source.length,
     getPositionAt(rawOffset: number) {
@@ -58,7 +78,59 @@ function mockModel(source: string) {
       const i = lineStarts.findLastIndex((start) => start <= offset)
       return { lineNumber: i + 1, column: offset - lineStarts[i] + 1 }
     },
-    getLineMaxColumn: (line: number) => lines[line - 1].length + 1,
+    getLineMaxColumn,
+    validateRange(range: IRange): IRange {
+      const { startLineNumber, startColumn, endLineNumber, endColumn } = range
+      return {
+        startLineNumber,
+        startColumn: Math.min(startColumn, getLineMaxColumn(startLineNumber)),
+        endLineNumber,
+        endColumn: Math.min(endColumn, getLineMaxColumn(endLineNumber)),
+      }
+    },
+  }
+}
+
+function mockEditor(model: ZslMarkerModel | null) {
+  function event() {
+    const listeners = new Set<() => void>()
+    return {
+      subscribe(listener: () => void) {
+        listeners.add(listener)
+        return {
+          dispose() {
+            listeners.delete(listener)
+          },
+        }
+      },
+      fire() {
+        for (const listener of listeners) listener()
+      },
+      count: () => listeners.size,
+    }
+  }
+  const contentChanges = event()
+  const modelChanges = event()
+  const disposal = event()
+  return {
+    getModel: () => model,
+    onDidChangeModelContent: contentChanges.subscribe,
+    onDidChangeModel: modelChanges.subscribe,
+    onDidDispose: disposal.subscribe,
+    fireContentChange: contentChanges.fire,
+    setModel(next: ZslMarkerModel | null) {
+      model = next
+      modelChanges.fire()
+    },
+    dispose() {
+      model = null
+      disposal.fire()
+    },
+    subscriptionCounts: () => [
+      contentChanges.count(),
+      modelChanges.count(),
+      disposal.count(),
+    ],
   }
 }
 
@@ -255,6 +327,222 @@ describe('registerZslLanguage', () => {
     const language = await active.monarch
     if (!language) throw new Error('Expected a Monarch tokens provider')
     expect(await tokenizeMonarch(source, language)).toBe(expected)
+  })
+})
+
+describe('attachZsl', () => {
+  it('sets a zero-width diagnostic immediately and clears it on edit', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const editor = mockEditor(model)
+    attachZsl(monaco, editor)
+
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      {
+        code: 'MISSING_OPERAND',
+        message: new ZSL().diagnose('${1 +}')[0].message,
+        severity: 8,
+        startLineNumber: 1,
+        startColumn: 6,
+        endLineNumber: 1,
+        endColumn: 6,
+      },
+    ])
+
+    model.setValue('${1 + 2}')
+    editor.fireContentChange()
+    expect(setModelMarkers).toHaveBeenLastCalledWith(model, 'zsl', [])
+  })
+
+  it('clears markers and unsubscribes only once on disposal', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const editor = mockEditor(model)
+    const handle = attachZsl(monaco, editor)
+    setModelMarkers.mockClear()
+
+    handle.dispose()
+    handle.dispose()
+    editor.fireContentChange()
+
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+    expect(editor.subscriptionCounts()).toEqual([0, 0, 0])
+  })
+
+  it('clears the remembered model and unsubscribes when the editor is disposed', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const editor = mockEditor(model)
+    attachZsl(monaco, editor)
+    setModelMarkers.mockClear()
+
+    editor.dispose()
+
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+    expect(editor.subscriptionCounts()).toEqual([0, 0, 0])
+  })
+
+  it('subscribes without a model and updates markers when the model changes', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const editor = mockEditor(null)
+    const first = mockModel('${1 +}')
+    const second = mockModel('${}')
+    attachZsl(monaco, editor)
+
+    expect(setModelMarkers).not.toHaveBeenCalled()
+    expect(editor.subscriptionCounts()).toEqual([1, 1, 1])
+
+    editor.setModel(first)
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(first, 'zsl', [
+      expect.objectContaining({ code: 'MISSING_OPERAND' }),
+    ])
+
+    setModelMarkers.mockClear()
+    editor.setModel(second)
+    expect(setModelMarkers).toHaveBeenCalledTimes(2)
+    expect(setModelMarkers).toHaveBeenNthCalledWith(1, first, 'zsl', [])
+    expect(setModelMarkers).toHaveBeenNthCalledWith(2, second, 'zsl', [
+      expect.objectContaining({
+        code: 'MISSING_OPERAND',
+        startLineNumber: 1,
+        startColumn: 3,
+        endLineNumber: 1,
+        endColumn: 3,
+      }),
+    ])
+  })
+
+  it('leaves a later connection’s markers on a transferred model', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const replacement = { ...mockModel('${}'), uri: { ...model.uri } }
+    const first = attachZsl(monaco, mockEditor(model))
+    const second = attachZsl(monaco, mockEditor(replacement))
+    expect(setModelMarkers).toHaveBeenCalledTimes(2)
+    setModelMarkers.mockClear()
+
+    first.dispose()
+    expect(setModelMarkers).not.toHaveBeenCalled()
+
+    second.dispose()
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(
+      replacement,
+      'zsl',
+      [],
+    )
+  })
+
+  it('replaces a connection on the same editor and leaves its old handle inert', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const editor = mockEditor(model)
+    const firstZsl = new ZSL()
+    const secondZsl = new ZSL()
+    const firstDiagnose = vi.spyOn(firstZsl, 'diagnose')
+    const secondDiagnose = vi.spyOn(secondZsl, 'diagnose')
+    const first = attachZsl(monaco, editor, { zsl: firstZsl })
+    attachZsl(monaco, editor, { zsl: secondZsl })
+    expect(editor.subscriptionCounts()).toEqual([1, 1, 1])
+    firstDiagnose.mockClear()
+    secondDiagnose.mockClear()
+    setModelMarkers.mockClear()
+
+    first.dispose()
+    expect(setModelMarkers).not.toHaveBeenCalled()
+    model.setValue('${1 + 2}')
+    editor.fireContentChange()
+
+    expect(firstDiagnose).not.toHaveBeenCalled()
+    expect(secondDiagnose).toHaveBeenCalledExactlyOnceWith('${1 + 2}')
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+  })
+
+  it('rethrows engine errors synchronously and cleans up a failed attachment', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${1 +}')
+    const editor = mockEditor(model)
+    const zsl = new ZSL()
+    const error = new Error('Engine failed')
+    const isEngineError = expect.toSatisfy(
+      (thrown: unknown) => thrown === error,
+    )
+    const handle = attachZsl(monaco, editor, { zsl })
+    const diagnose = vi.spyOn(zsl, 'diagnose').mockImplementationOnce(() => {
+      throw error
+    })
+    setModelMarkers.mockClear()
+
+    expect(editor.fireContentChange).toThrow(isEngineError)
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+    setModelMarkers.mockClear()
+
+    model.setValue('${}')
+    editor.fireContentChange()
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      expect.objectContaining({ code: 'MISSING_OPERAND' }),
+    ])
+
+    vi.spyOn(model, 'getValue').mockImplementationOnce(() => {
+      throw error
+    })
+    setModelMarkers.mockClear()
+
+    expect(editor.fireContentChange).toThrow(isEngineError)
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+    handle.dispose()
+    setModelMarkers.mockClear()
+
+    diagnose.mockImplementationOnce(() => {
+      throw error
+    })
+    expect(() => attachZsl(monaco, editor, { zsl })).toThrow(isEngineError)
+    expect(editor.subscriptionCounts()).toEqual([0, 0, 0])
+    expect(setModelMarkers).not.toHaveBeenCalled()
+  })
+
+  it('reports the engine’s length-limit diagnostic without reading the source', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const source = '${1 + 2}'
+    const model = mockModel(source)
+    const getValue = vi.spyOn(model, 'getValue')
+    const zsl = new ZSL({ maxInputLength: 5 })
+    const [{ code, message, span }] = zsl.diagnose(source)
+    const diagnose = vi.spyOn(zsl, 'diagnose')
+    attachZsl(monaco, mockEditor(model), { zsl })
+
+    expect(getValue).not.toHaveBeenCalled()
+    expect(diagnose).not.toHaveBeenCalled()
+    expect(code).toBe('INPUT_LENGTH_LIMIT_EXCEEDED')
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      {
+        code,
+        message,
+        severity: 8,
+        startLineNumber: 1,
+        startColumn: span.start + 1,
+        endLineNumber: 1,
+        endColumn: span.end + 1,
+      },
+    ])
+  })
+
+  it('validates a range whose start falls inside CRLF', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('a\r\nb')
+    expect(model.getPositionAt(2)).toEqual({ lineNumber: 1, column: 3 })
+
+    attachZsl(monaco, mockEditor(model), {
+      zsl: new ZSL({ maxInputLength: 2 }),
+    })
+
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      expect.objectContaining({
+        startLineNumber: 1,
+        startColumn: 2,
+        endLineNumber: 2,
+        endColumn: 2,
+      }),
+    ])
   })
 })
 

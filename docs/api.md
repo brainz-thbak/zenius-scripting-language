@@ -110,16 +110,19 @@ Monaco Editor에서 ZSL 템플릿을 편집하려면 ESM 진입점 `@rnd2/zsl/mo
 
 ```ts
 import * as monaco from 'monaco-editor'
-import { registerZslLanguage } from '@rnd2/zsl/monaco'
+import { attachZsl, registerZslLanguage } from '@rnd2/zsl/monaco'
 
 registerZslLanguage(monaco)
 
-monaco.editor.create(container, {
+const editor = monaco.editor.create(container, {
   value: '알림: ${event::severity}',
   language: 'zsl',
   'semanticHighlighting.enabled': true,
 })
+const diagnostics = attachZsl(monaco, editor)
 ```
+
+`attachZsl(monaco, editor)`는 현재 모델과 편집 중인 원문을 진단해 밑줄과 메시지를 표시한다. `diagnostics.dispose()`를 호출하거나 에디터를 해제하면 연결의 구독과 마커가 정리된다. 사용자 지정 `ZSL` 인스턴스를 쓰는 경우 두 함수에 같은 `{ zsl }` 옵션을 넘겨 하이라이트와 진단에 같은 입력 한도를 적용할 수 있다. [Monaco 연동 레퍼런스](api-reference/monaco.md#attachzsl)
 
 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
 
