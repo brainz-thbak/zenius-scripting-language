@@ -18,6 +18,7 @@ import {
   quickReference,
   samples,
 } from '../playground/samples'
+import { contextSchema } from '../playground/schema'
 import { ZslEditor, type ZslEditorHandle } from '../playground/ZslEditor'
 
 type ResultView = 'output' | 'ast'
@@ -31,6 +32,7 @@ export default function PlaygroundPage() {
   const [copyState, setCopyState] = useState<CopyState | null>(null)
   const templateInput = useRef<ZslEditorHandle>(null)
   const context = useMemo(() => parseContext(input.context), [input.context])
+  const schema = useMemo(() => contextSchema(context), [context])
   const result = useMemo(
     () => evaluate(input.source, context),
     [input.source, context],
@@ -96,6 +98,7 @@ export default function PlaygroundPage() {
             <ZslEditor
               ref={templateInput}
               value={input.source}
+              schema={schema}
               onChange={(source) =>
                 editInput((previous) => ({ ...previous, source }))
               }

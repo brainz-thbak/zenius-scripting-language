@@ -1,4 +1,5 @@
 import BrowserOnly from '@docusaurus/BrowserOnly'
+import type { ZslSchema } from '@rnd2/zsl'
 import { useColorMode } from '@docusaurus/theme-common'
 import {
   Component,
@@ -16,6 +17,7 @@ export interface ZslEditorHandle {
 
 interface ZslEditorProps {
   value: string
+  schema: ZslSchema
   onChange: (value: string) => void
 }
 
@@ -64,7 +66,7 @@ class EditorErrorBoundary extends Component<
 }
 
 export const ZslEditor = forwardRef<ZslEditorHandle, ZslEditorProps>(
-  function ZslEditor({ value, onChange }, ref) {
+  function ZslEditor({ value, schema, onChange }, ref) {
     const { colorMode } = useColorMode()
     const editorRef = useRef<ZslEditorHandle>(null)
     const fallback = <ReadOnlyTemplate value={value} busy />
@@ -92,6 +94,7 @@ export const ZslEditor = forwardRef<ZslEditorHandle, ZslEditorProps>(
                 <ZslMonacoEditor
                   ref={editorRef}
                   value={value}
+                  schema={schema}
                   onChange={onChange}
                   colorMode={colorMode}
                 />

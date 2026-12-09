@@ -1,6 +1,6 @@
 import type { IRange, languages } from 'monaco-editor'
 import { describe, expect, it, vi } from 'vitest'
-import { ZSL } from '../src/zsl/index.js'
+import { ZSL, type ZslCompletion, type ZslSchema } from '../src/zsl/index.js'
 import {
   attachZsl,
   registerZslLanguage,
@@ -17,7 +17,9 @@ function mockMonaco() {
       | languages.IMonarchLanguage
       | PromiseLike<languages.IMonarchLanguage>
     semantic?: languages.DocumentSemanticTokensProvider
+    completion?: languages.CompletionItemProvider
   } = {}
+  const completionEvents: string[] = []
   const setModelMarkers = vi.fn<ZslMarkerMonaco['editor']['setModelMarkers']>()
   const monaco = {
     editor: { setModelMarkers },
@@ -47,9 +49,19 @@ function mockMonaco() {
           },
         }
       },
+      registerCompletionItemProvider(id, provider) {
+        completionEvents.push(`set completion ${String(id)}`)
+        active.completion = provider
+        return {
+          dispose() {
+            completionEvents.push('dispose completion')
+            delete active.completion
+          },
+        }
+      },
     },
   } satisfies ZslMonaco & ZslMarkerMonaco
-  return { monaco, events, active, setModelMarkers }
+  return { monaco, events, completionEvents, active, setModelMarkers }
 }
 
 let mockModelId = 0
@@ -73,6 +85,13 @@ function mockModel(source: string) {
     setValue,
     getValue: () => source,
     getValueLength: () => source.length,
+    getOffsetAt: ({
+      lineNumber,
+      column,
+    }: {
+      lineNumber: number
+      column: number
+    }) => lineStarts[lineNumber - 1] + column - 1,
     getPositionAt(rawOffset: number) {
       const offset = Math.floor(Math.min(source.length, Math.max(0, rawOffset)))
       const i = lineStarts.findLastIndex((start) => start <= offset)
@@ -543,6 +562,175 @@ describe('attachZsl', () => {
         endColumn: 2,
       }),
     ])
+  })
+})
+
+describe('completion provider', () => {
+  function provideCompletions(
+    provider: languages.CompletionItemProvider | undefined,
+    model: ReturnType<typeof mockModel>,
+    offset: number,
+  ): unknown {
+    if (!provider) throw new Error('Expected a completion provider')
+    return Reflect.apply(provider.provideCompletionItems, provider, [
+      model,
+      model.getPositionAt(offset),
+      { triggerKind: 0 },
+      { isCancellationRequested: false },
+    ])
+  }
+
+  it('registers once, replaces on re-registration and disposes with the handle', () => {
+    const { monaco, active, completionEvents } = mockMonaco()
+    const first = registerZslLanguage(monaco)
+    expect(completionEvents).toEqual(['set completion zsl'])
+    expect(active.completion?.triggerCharacters).toEqual([':', "'", '"'])
+
+    const second = registerZslLanguage(monaco)
+    expect(completionEvents).toEqual([
+      'set completion zsl',
+      'dispose completion',
+      'set completion zsl',
+    ])
+    first.dispose()
+    expect(active.completion).toBeDefined()
+
+    completionEvents.length = 0
+    second.dispose()
+    second.dispose()
+    expect(completionEvents).toEqual(['dispose completion'])
+    expect(active.completion).toBeUndefined()
+  })
+
+  it('reads each model’s current schema on every call', () => {
+    const { monaco, active, completionEvents } = mockMonaco()
+    const zsl = new ZSL()
+    const complete = vi.spyOn(zsl, 'complete')
+    registerZslLanguage(monaco, { zsl })
+    const firstModel = mockModel('${event::')
+    const secondModel = mockModel('${event::')
+    let firstSchema: ZslSchema = [{ name: 'event', fields: [{ name: 'a' }] }]
+    const secondSchema: ZslSchema = [{ name: 'other' }]
+    attachZsl(monaco, mockEditor(firstModel), { getSchema: () => firstSchema })
+    attachZsl(monaco, mockEditor(secondModel), {
+      getSchema: () => secondSchema,
+    })
+
+    provideCompletions(active.completion, firstModel, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: firstSchema,
+    })
+
+    firstSchema = [{ name: 'event', fields: [{ name: 'b' }] }]
+    provideCompletions(active.completion, firstModel, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: firstSchema,
+    })
+
+    provideCompletions(active.completion, secondModel, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: secondSchema,
+    })
+    expect(completionEvents).toEqual(['set completion zsl'])
+  })
+
+  it('forgets a schema only for the connection that owns the model', () => {
+    const { monaco, active } = mockMonaco()
+    const zsl = new ZSL()
+    const complete = vi.spyOn(zsl, 'complete')
+    registerZslLanguage(monaco, { zsl })
+    const model = mockModel('${event::')
+    const other = mockModel('${event::')
+    const firstSchema: ZslSchema = [{ name: 'first' }]
+    const secondSchema: ZslSchema = [{ name: 'second' }]
+    const secondEditor = mockEditor(model)
+    const first = attachZsl(monaco, mockEditor(model), {
+      getSchema: () => firstSchema,
+    })
+    const second = attachZsl(monaco, secondEditor, {
+      getSchema: () => secondSchema,
+    })
+
+    first.dispose()
+    provideCompletions(active.completion, model, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: secondSchema,
+    })
+
+    secondEditor.setModel(other)
+    provideCompletions(active.completion, model, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: undefined,
+    })
+    provideCompletions(active.completion, other, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: secondSchema,
+    })
+
+    second.dispose()
+    provideCompletions(active.completion, other, 9)
+    expect(complete).toHaveBeenLastCalledWith('${event::', 9, {
+      schema: undefined,
+    })
+  })
+
+  it('converts the engine’s span and items into one-range suggestions', () => {
+    const { monaco, active } = mockMonaco()
+    const zsl = new ZSL()
+    const completion: ZslCompletion = {
+      span: { start: 11, end: 14 },
+      items: [{ kind: 'pathKey', text: 'severity', key: 'severity' }],
+    }
+    const complete = vi.spyOn(zsl, 'complete').mockReturnValue(completion)
+    registerZslLanguage(monaco, { zsl })
+    const model = mockModel('a\n${event::sev}')
+
+    expect(provideCompletions(active.completion, model, 13)).toEqual({
+      incomplete: true,
+      suggestions: [
+        {
+          label: 'severity',
+          insertText: 'severity',
+          kind: 9,
+          range: {
+            startLineNumber: 2,
+            startColumn: 10,
+            endLineNumber: 2,
+            endColumn: 13,
+          },
+          sortText: '0',
+          filterText: 'se',
+        },
+      ],
+    })
+    expect(complete).toHaveBeenCalledExactlyOnceWith('a\n${event::sev}', 13, {
+      schema: undefined,
+    })
+  })
+
+  it('skips the source over the length limit and rethrows getSchema errors', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco, { zsl: new ZSL({ maxInputLength: 5 }) })
+    const longModel = mockModel('${event::')
+    attachZsl(monaco, mockEditor(longModel), { getSchema: () => [] })
+    const getValue = vi.spyOn(longModel, 'getValue')
+
+    expect(provideCompletions(active.completion, longModel, 9)).toEqual({
+      suggestions: [],
+    })
+    expect(getValue).not.toHaveBeenCalled()
+
+    const error = new Error('Schema failed')
+    registerZslLanguage(monaco)
+    const model = mockModel('${event::')
+    attachZsl(monaco, mockEditor(model), {
+      getSchema() {
+        throw error
+      },
+    })
+    expect(() => provideCompletions(active.completion, model, 9)).toThrow(
+      expect.toSatisfy((thrown: unknown) => thrown === error),
+    )
   })
 })
 

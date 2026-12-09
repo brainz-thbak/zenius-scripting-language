@@ -1,6 +1,6 @@
 import { type Expression, ZSL, ZslError, type ZslIssue } from '@rnd2/zsl'
 
-type ParsedContext =
+export type ParsedContext =
   | { kind: 'valid'; value: Record<string, unknown> }
   | { kind: 'invalid'; message: string }
 

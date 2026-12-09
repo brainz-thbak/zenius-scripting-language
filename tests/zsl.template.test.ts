@@ -275,6 +275,8 @@ describe('ZSL compile input and length limits', () => {
       compile: (source) => zsl.compile(source),
       tokenize: (source) => zsl.tokenize(source),
       diagnose: (source) => zsl.diagnose(source),
+      complete: (source, offset, options) =>
+        zsl.complete(source, offset, options),
     }
 
     expect(compiler.compile('${42}').evaluate()).toBe('42')

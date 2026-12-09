@@ -4,6 +4,12 @@ import {
   ZslInputLengthLimitExceededError,
 } from '../exception/index.js'
 import { ZSL } from '../zsl/zsl.js'
+import { disposeAll } from './dispose-all.js'
+import {
+  claimModelSchema,
+  type GetZslSchema,
+  releaseModelSchema,
+} from './model-schemas.js'
 
 export interface ZslMarkerModel
   extends Pick<editor.ITextModel, 'getValue' | 'getValueLength'> {
@@ -35,6 +41,7 @@ export interface ZslMarkerMonaco<
 
 export interface AttachZslOptions {
   readonly zsl?: ZSL | undefined
+  readonly getSchema?: GetZslSchema | undefined
 }
 
 const markerOwner = 'zsl'
@@ -52,6 +59,7 @@ export function attachZsl<Model extends ZslMarkerModel>(
     markerWritersByStore.get(markerStore) ?? new Map<string, symbol>()
   markerWritersByStore.set(markerStore, markerWriters)
   const zsl = options?.zsl ?? new ZSL()
+  const getSchema = options?.getSchema
   const writer = Symbol()
   const subscriptions: IDisposable[] = []
   let model: Model | null = null
@@ -60,10 +68,13 @@ export function attachZsl<Model extends ZslMarkerModel>(
     dispose() {
       if (connections.get(editor) !== connection) return
       connections.delete(editor)
-      for (const subscription of subscriptions) subscription.dispose()
-      subscriptions.length = 0
-      if (model) clearMarkers(model)
+      const previous = model
       model = null
+      if (previous) releaseModelSchema(previous, connection)
+      disposeAll([
+        ...subscriptions.splice(0),
+        ...(previous ? [{ dispose: () => clearMarkers(previous) }] : []),
+      ])
     },
   }
 
@@ -77,7 +88,25 @@ export function attachZsl<Model extends ZslMarkerModel>(
   function updateMarkers(): void {
     if (connections.get(editor) !== connection) return
     const current = editor.getModel()
-    if (model && model !== current) clearMarkers(model)
+    if (model !== current) {
+      const previous = model
+      model = null
+      if (previous) {
+        releaseModelSchema(previous, connection)
+        clearMarkers(previous)
+        if (
+          connections.get(editor) !== connection ||
+          editor.getModel() !== current
+        ) {
+          return
+        }
+      }
+      if (connections.get(editor) !== connection) {
+        // 에디터의 getModel() 호출 중에도 연결이 해제될 수 있다.
+        return
+      }
+      if (current) claimModelSchema(current, connection, getSchema)
+    }
     model = current
     if (!current) return
 

@@ -1,6 +1,6 @@
 # Monaco Editor 연동
 
-ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰 제공자를 등록하고, 에디터에 진단 마커를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
+ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰·완성 제공자를 등록하고, 에디터에 진단 마커와 스키마를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
 
 ## `registerZslLanguage()`
 
@@ -11,18 +11,28 @@ registerZslLanguage(
 ): IDisposable
 ```
 
-| 매개변수  | 타입                         | 설명                                             |
-| --------- | ---------------------------- | ------------------------------------------------ |
-| `monaco`  | `ZslMonaco`                  | 앱이 사용하는 Monaco Editor 객체.                |
-| `options` | `RegisterZslLanguageOptions` | 토큰을 나눌 `ZSL` 인스턴스를 지정하는 선택 인자. |
+| 매개변수  | 타입                         | 설명                                                      |
+| --------- | ---------------------------- | --------------------------------------------------------- |
+| `monaco`  | `ZslMonaco`                  | 앱이 사용하는 Monaco Editor 객체.                         |
+| `options` | `RegisterZslLanguageOptions` | 토큰을 나누고 완성할 `ZSL` 인스턴스를 지정하는 선택 인자. |
 
-`ZslMonaco.languages`에는 `getLanguages`, `register`, `setMonarchTokensProvider`, `registerDocumentSemanticTokensProvider`가 필요하다. `monaco-editor`와 `monaco-editor/editor`에서 가져온 네임스페이스를 모두 전달할 수 있다.
+`ZslMonaco.languages`에는 `getLanguages`, `register`, `setMonarchTokensProvider`, `registerDocumentSemanticTokensProvider`, `registerCompletionItemProvider`가 필요하다. `monaco-editor`와 `monaco-editor/editor`에서 가져온 네임스페이스를 모두 전달할 수 있다.
 
-`RegisterZslLanguageOptions.zsl`은 선택적인 읽기 전용 `ZSL` 속성이다. 생략하면 등록 시 기본 `ZSL` 인스턴스를 생성한다. `@rnd2/zsl/monaco`는 ESM 전용이므로 이 옵션의 타입은 본체 ESM 진입점(`import { ZSL } from '@rnd2/zsl'`)의 `ZSL`이다. CommonJS(`require`)로 가져온 `ZSL` 인스턴스를 넘기면 TypeScript가 타입 오류(TS2322)를 보고한다. 어댑터와 같은 ESM 진입점에서 `ZSL`을 가져와 넘긴다. 모델 원문이 인스턴스의 `maxInputLength`를 넘으면 semantic tokens 제공자가 빈 결과를 반환한다. 취소된 요청에는 `null`을 반환한다. [ZSL 옵션](zsl-options.md)
+`RegisterZslLanguageOptions.zsl`은 선택적인 읽기 전용 `ZSL` 속성이다. 생략하면 등록 시 기본 `ZSL` 인스턴스를 생성한다. `@rnd2/zsl/monaco`는 ESM 전용이므로 이 옵션의 타입은 본체 ESM 진입점(`import { ZSL } from '@rnd2/zsl'`)의 `ZSL`이다. CommonJS(`require`)로 가져온 `ZSL` 인스턴스를 넘기면 TypeScript가 타입 오류(TS2322)를 보고한다. 어댑터와 같은 ESM 진입점에서 `ZSL`을 가져와 넘긴다. 모델 원문이 인스턴스의 `maxInputLength`를 넘으면 semantic tokens 제공자와 완성 제공자가 원문을 읽지 않고 빈 결과를 반환한다. semantic tokens 제공자는 취소된 요청에 `null`을 반환한다. [ZSL 옵션](zsl-options.md)
 
-이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자는 이전 것과 새 것 두 개가 함께 활성으로 남는다.
+이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자와 완성 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자와 완성 제공자는 이전 것과 새 것 두 개씩 함께 활성으로 남는다.
 
-반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
+반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자와 완성 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
+
+### 완성 제공자
+
+언어 id `'zsl'`의 완성 제공자는 `registerZslLanguage()`에 넘긴 `zsl` 인스턴스의 [`complete()`](complete.md)를 부른다. 트리거 문자는 `:`, `'`, `"`다. 스키마는 `attachZsl()`의 `getSchema`에서 읽으므로 경로 완성에는 `registerZslLanguage()`와 `attachZsl(monaco, editor, { getSchema })`가 둘 다 필요하다.
+
+- 모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽거나 `getSchema()`를 부르지 않고 빈 결과를 돌려준다. 한도 안에서는 요청마다 모델에 연결된 `getSchema()`를 부르고, `model.getOffsetAt(position)`으로 얻은 오프셋과 모델 원문으로 `complete()`를 부른다. 연결이 없거나 연결에 `getSchema`가 없으면 스키마 없이 부른다.
+- `complete()` 결과의 `span` 양 끝을 `getPositionAt()`으로 바꾼 범위 하나를 모든 항목의 `range`로 쓴다. 범위가 한 줄이 아니면 후보를 내지 않는다.
+- 항목의 `label`과 `insertText`는 후보의 `text`를 사용한다. `label`의 codicon 표기는 위젯에 문자 그대로 보이도록 이스케이프한다. `kind`는 `CompletionItemKind.Property`(`9`)다. `sortText`는 후보 순서를 0으로 채운 번호라 퍼지 점수와 단어 거리가 같은 후보 사이에서 스키마 순서가 지켜진다. `filterText`는 `span.start`부터 커서까지의 원문이고, 비어 있으면 `text`다.
+- 후보가 있는 결과는 `incomplete: true`다. Monaco가 다시 요청할 때마다 `complete()`가 새 접두사로 다시 거른다. Monaco가 다시 요청하지 않는 입력에서는 위젯이 이전 결과를 Monaco의 퍼지 필터로 다시 거르므로 새 `complete()` 결과와 다를 수 있다.
+- `getSchema()`나 `complete()`가 예외를 던지면 제공자는 잡지 않는다. Monaco가 제공자 예외를 격리해 보고하고(취소 예외 제외) 편집은 계속된다.
 
 ## `attachZsl()`
 
@@ -34,12 +44,12 @@ attachZsl<Model extends ZslMarkerModel>(
 ): IDisposable
 ```
 
-| 공개 타입                | 필요한 멤버 또는 값                                                       |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `ZslMarkerMonaco<Model>` | `editor.setModelMarkers`                                                  |
-| `ZslMarkerEditor<Model>` | `getModel`, `onDidChangeModelContent`, `onDidChangeModel`, `onDidDispose` |
-| `ZslMarkerModel`         | `uri`, `getValue`, `getValueLength`, `getPositionAt`, `validateRange`     |
-| `AttachZslOptions`       | `{ readonly zsl?: ZSL \| undefined }`                                     |
+| 공개 타입                | 필요한 멤버 또는 값                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `ZslMarkerMonaco<Model>` | `editor.setModelMarkers`                                                                                |
+| `ZslMarkerEditor<Model>` | `getModel`, `onDidChangeModelContent`, `onDidChangeModel`, `onDidDispose`                               |
+| `ZslMarkerModel`         | `uri`, `getValue`, `getValueLength`, `getPositionAt`, `validateRange`                                   |
+| `AttachZslOptions`       | `{ readonly zsl?: ZSL \| undefined; readonly getSchema?: (() => ZslSchema \| undefined) \| undefined }` |
 
 `getModel()`은 `Model` 또는 `null`을 반환한다. `editor.setModelMarkers()`는 그 `Model`을 받을 수 있어야 한다. `ZslMarkerMonaco`와 `ZslMarkerEditor`의 기본 타입 인자는 `ZslMarkerModel`이다. Monaco 네임스페이스와 실제 에디터를 전달하면 `Model`은 `ITextModel`로 추론된다.
 
@@ -55,6 +65,14 @@ attachZsl<Model extends ZslMarkerModel>(
 - 한 모델에는 동시에 한 연결만 둔다. 각 `monaco.editor` 객체에서 모델 URI마다 마지막으로 마커를 쓴 연결만 그 마커를 지울 수 있다. 모델을 다른 에디터로 옮기거나 같은 URI로 다시 열 때 이전 연결을 해제해도 새 연결의 마커가 남는다.
 
 `getValue()`나 `diagnose()`에서 예외가 발생하면 연결은 그 모델의 자기 마커를 비운다. 내용 변경이나 모델 교체 중이면 리스너가 같은 예외를 동기로 던진다. Monaco는 리스너 예외를 격리해 `onUnexpectedError`에 넘기고, 취소 예외를 제외한 나머지를 오류 처리기에 보고한다. 연결 직후 원문을 읽거나 진단하는 중에 예외가 나면 구독을 해제하고 호출자에게 같은 예외를 던진다.
+
+### 에디터별 스키마
+
+`options.getSchema`는 완성 제공자가 이 연결의 모델에서 경로 키 후보를 찾을 [`ZslSchema`](schema.md)를 돌려준다. 제공자는 모델 길이가 입력 한도 안인 요청마다 `getSchema()`를 다시 부르므로 스키마가 바뀌어도 다시 연결하지 않는다.
+
+- 연결은 모델 객체마다 마지막으로 그 모델을 맡은 연결과 그 연결의 `getSchema`를 기억한다. 연결 직후와 모델 교체 때 새 모델을 맡는다. `getSchema` 없이 연결해도 모델을 맡으므로 그 모델에서는 스키마 없이 완성한다.
+- 모델 교체, `dispose()`, 에디터 해제, 연결 직후 예외로 정리할 때는 자기가 맡은 모델의 항목만 지운다. 같은 모델을 나중에 맡은 다른 연결의 스키마는 남는다.
+- 한 모델을 두 에디터가 보면 마지막으로 그 모델을 맡은 연결의 스키마를 쓴다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 같은 URI로 다시 만든 모델은 다른 객체라 이전 연결의 스키마를 쓰지 않는다.
 
 ## Semantic token 종류
 
@@ -93,6 +111,14 @@ import 'monaco-editor/features/hover/register'
 import 'monaco-editor/features/gotoError/register'
 ```
 
+경량 진입점에서 완성 위젯을 표시하려면 `monaco-editor/editor/contrib/suggest/browser/suggestController.js`를 semantic tokens 기능과 같이 다른 Monaco API 호출보다 먼저 불러온다. 제안 위젯과 수동 완성(<kbd>Ctrl</kbd>+<kbd>Space</kbd>)을 이 모듈이 등록한다. `monaco-editor/features/suggest/register`는 인라인 완성 제공자만 등록하므로 제안 위젯을 켜지 않는다.
+
+```ts
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js'
+```
+
+빠른 제안과 수동 완성에서 ZSL 결과가 비어 있으면 Monaco의 단어 기반 제공자가 문서의 단어를 후보로 낸다. `:`, `'`, `"`가 트리거한 요청은 ZSL 결과가 비어 있어도 단어 기반 제공자를 부르지 않는다. 경로 키 후보만 보이려면 에디터 옵션에 `wordBasedSuggestions: 'off'`를 둔다. 이 옵션은 전역 에디터 설정이라 같은 페이지의 다른 Monaco 에디터에도 적용된다.
+
 ```ts
 monaco.editor.defineTheme('zsl-light', {
   base: 'vs',
@@ -111,7 +137,8 @@ monaco.editor.create(container, {
   language: 'zsl',
   theme: 'zsl-light',
   'semanticHighlighting.enabled': true,
+  wordBasedSuggestions: 'off',
 })
 ```
 
-보통 첫 에디터를 생성하기 전에 ZSL 언어를 등록한다. Monaco는 standalone 서비스를 처음 초기화할 때만 `monaco.editor.create(container, options, overrides)`의 서비스 재정의(`overrides`)를 적용하고, `registerZslLanguage(monaco)`, `defineTheme()`, `setTheme()`도 그 초기화를 일으킬 수 있다. 서비스 재정의를 쓰는 앱은 다음 순서를 쓴다. 경량 진입점이면 semantic tokens 기능을 먼저 불러온다. `create(container, options, overrides)`로 첫 에디터를 만든다. 그 뒤에 테마를 정의·적용하고 `registerZslLanguage(monaco)`를 호출한 다음 모델 언어를 `'zsl'`로 설정한다. [공개 API 가이드](../api.md#rnd2zslmonaco)
+보통 첫 에디터를 생성하기 전에 ZSL 언어를 등록한다. Monaco는 standalone 서비스를 처음 초기화할 때만 `monaco.editor.create(container, options, overrides)`의 서비스 재정의(`overrides`)를 적용하고, `registerZslLanguage(monaco)`, `defineTheme()`, `setTheme()`도 그 초기화를 일으킬 수 있다. 서비스 재정의를 쓰는 앱은 다음 순서를 쓴다. 경량 진입점이면 semantic tokens 기능과 `suggestController.js`를 먼저 불러온다. `create(container, options, overrides)`로 첫 에디터를 만든다. 그 뒤에 테마를 정의·적용하고 `registerZslLanguage(monaco)`를 호출한 다음 모델 언어를 `'zsl'`로 설정한다. [공개 API 가이드](../api.md#rnd2zslmonaco)

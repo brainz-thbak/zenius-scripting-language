@@ -1,5 +1,7 @@
 import type { IDisposable, languages } from 'monaco-editor'
 import { ZSL } from '../zsl/zsl.js'
+import { createCompletionProvider } from './completion.js'
+import { disposeAll } from './dispose-all.js'
 import { monarchLanguage } from './monarch.js'
 import { createSemanticTokensProvider } from './semantic-tokens.js'
 
@@ -10,6 +12,7 @@ export interface ZslMonaco {
     | 'register'
     | 'setMonarchTokensProvider'
     | 'registerDocumentSemanticTokensProvider'
+    | 'registerCompletionItemProvider'
   >
 }
 
@@ -18,7 +21,7 @@ export interface RegisterZslLanguageOptions {
 }
 
 interface Registration extends IDisposable {
-  semantic?: IDisposable
+  readonly providers: IDisposable[]
 }
 
 const languageId = 'zsl'
@@ -31,28 +34,40 @@ export function registerZslLanguage(
 ): IDisposable {
   const previous = registrations.get(languages)
   const registration: Registration = {
+    providers: [],
     dispose() {
       if (registrations.get(languages) !== registration) return
       registrations.delete(languages)
-      registration.semantic?.dispose()
+      disposeAll(registration.providers.splice(0))
     },
   }
+
   // Monaco는 제공자를 바꾸는 도중 동기 알림으로 재등록을 호출할 수 있다.
   registrations.set(languages, registration)
   try {
-    previous?.semantic?.dispose()
+    if (previous) disposeAll(previous.providers.splice(0))
     registerMonarchOnce(languages)
-    if (registrations.get(languages) === registration) {
-      const zsl = options?.zsl ?? new ZSL()
-      const semantic = languages.registerDocumentSemanticTokensProvider(
-        languageId,
-        createSemanticTokensProvider(zsl),
-      )
-      if (registrations.get(languages) === registration) {
-        registration.semantic = semantic
-      } else {
-        semantic.dispose()
+    if (registrations.get(languages) !== registration) return registration
+    const zsl = options?.zsl ?? new ZSL()
+    const registerProviders = [
+      () =>
+        languages.registerDocumentSemanticTokensProvider(
+          languageId,
+          createSemanticTokensProvider(zsl),
+        ),
+      () =>
+        languages.registerCompletionItemProvider(
+          languageId,
+          createCompletionProvider(zsl),
+        ),
+    ]
+    for (const registerProvider of registerProviders) {
+      const provider = registerProvider()
+      if (registrations.get(languages) !== registration) {
+        provider.dispose()
+        break
       }
+      registration.providers.push(provider)
     }
     return registration
   } catch (error) {

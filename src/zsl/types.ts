@@ -52,3 +52,25 @@ export type ZslToken = {
     ? TokenFieldsByKind[Kind]
     : { readonly error?: ZslTokenError })
 }[ZslTokenKind]
+
+export type ZslSchema = readonly ZslSchemaField[]
+
+export interface ZslSchemaField {
+  readonly name: string
+  readonly fields?: ZslSchema | undefined
+}
+
+export interface ZslCompleteOptions {
+  readonly schema?: ZslSchema | undefined
+}
+
+export interface ZslCompletionItem {
+  readonly kind: 'pathKey'
+  readonly text: string
+  readonly key: string
+}
+
+export interface ZslCompletion {
+  readonly span: SourceSpan
+  readonly items: readonly ZslCompletionItem[]
+}

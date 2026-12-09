@@ -13,7 +13,9 @@ import 'monaco-editor/features/placeholderText/register'
 import 'monaco-editor/features/wordOperations/register'
 import 'monaco-editor/features/wordPartOperations/register'
 import 'monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js'
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js'
 import type { ColorMode } from '@docusaurus/theme-common'
+import type { ZslSchema } from '@rnd2/zsl'
 import { attachZsl, registerZslLanguage } from '@rnd2/zsl/monaco'
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import type { ZslEditorHandle } from './ZslEditor'
@@ -104,6 +106,7 @@ registerZslLanguage(monaco)
 interface ZslMonacoEditorProps {
   ref: Ref<ZslEditorHandle>
   value: string
+  schema: ZslSchema
   onChange: (value: string) => void
   colorMode: ColorMode
 }
@@ -111,6 +114,7 @@ interface ZslMonacoEditorProps {
 export default function ZslMonacoEditor({
   ref,
   value,
+  schema,
   onChange,
   colorMode,
 }: ZslMonacoEditorProps) {
@@ -118,11 +122,11 @@ export default function ZslMonacoEditor({
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor>(null)
   const isSyncing = useRef(false)
   const theme = colorMode === 'dark' ? 'zsl-dark' : 'zsl-light'
-  const latest = useRef({ value, onChange })
+  const latest = useRef({ value, schema, onChange })
 
   useLayoutEffect(() => {
-    latest.current = { value, onChange }
-  }, [value, onChange])
+    latest.current = { value, schema, onChange }
+  }, [value, schema, onChange])
 
   useImperativeHandle(
     ref,
@@ -180,6 +184,8 @@ export default function ZslMonacoEditor({
       // 고대비 테마는 아래 테마 효과가 시스템 밝기에 맞춰 고른다.
       autoDetectHighContrast: false,
       placeholder: '템플릿을 입력하세요',
+      // 전역 에디터 설정이라 같은 페이지의 다른 monaco 에디터에도 적용된다.
+      wordBasedSuggestions: 'off',
       lineNumbers: 'on',
       lineNumbersMinChars: 3,
       lineDecorationsWidth: 12,
@@ -213,7 +219,9 @@ export default function ZslMonacoEditor({
     model?.setEOL(monaco.editor.EndOfLineSequence.LF)
     let handle: ReturnType<typeof attachZsl>
     try {
-      handle = attachZsl(monaco, editor)
+      handle = attachZsl(monaco, editor, {
+        getSchema: () => latest.current.schema,
+      })
     } catch (error) {
       editorRef.current = null
       editor.dispose()

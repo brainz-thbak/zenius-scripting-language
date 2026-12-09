@@ -50,19 +50,26 @@ function findOwnPropertyDescriptor(
     return exact
   }
 
+  const matchingKey = findUniqueNfcKey(Object.getOwnPropertyNames(object), key)
+  return matchingKey === undefined
+    ? undefined
+    : Object.getOwnPropertyDescriptor(object, matchingKey)
+}
+
+export function findUniqueNfcKey(
+  keys: Iterable<string>,
+  key: string,
+): string | undefined {
   const normalizedKey = key.normalize('NFC')
   let matchingKey: string | undefined
-  for (const ownKey of Object.getOwnPropertyNames(object)) {
-    if (ownKey.normalize('NFC') !== normalizedKey) {
+  for (const candidate of keys) {
+    if (candidate.normalize('NFC') !== normalizedKey) {
       continue
     }
     if (matchingKey !== undefined) {
       return undefined
     }
-    matchingKey = ownKey
+    matchingKey = candidate
   }
-
-  return matchingKey === undefined
-    ? undefined
-    : Object.getOwnPropertyDescriptor(object, matchingKey)
+  return matchingKey
 }

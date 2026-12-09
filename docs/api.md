@@ -1,6 +1,6 @@
 # 공개 API
 
-패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslDiagnostic`, `ZslIssue`, `ZslOptions`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
+패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslCompleteOptions`, `ZslCompletion`, `ZslCompletionItem`, `ZslDiagnostic`, `ZslIssue`, `ZslOptions`, `ZslSchema`, `ZslSchemaField`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
 
 각 공개 항목의 시그니처, 매개변수, 반환값과 예제는 [API 레퍼런스](api-reference/index.md)에서 확인한다.
 
@@ -106,7 +106,7 @@ zsl.tokenize('알림: ${event::')
 
 Monaco Editor에서 ZSL 템플릿을 편집하려면 ESM 진입점 `@rnd2/zsl/monaco`를 사용한다. 앱에 `monaco-editor` 0.57.0 이상 1.0.0 미만을 설치하고, `registerZslLanguage(monaco)`에 앱에서 사용하는 Monaco 객체를 전달한다.
 
-에디터 옵션에 `language: 'zsl'`과 `'semanticHighlighting.enabled': true`를 설정한다.
+에디터 옵션에 `language: 'zsl'`과 `'semanticHighlighting.enabled': true`를 설정한다. 경로 키 완성만 보이려면 `wordBasedSuggestions: 'off'`도 둔다. 이 옵션은 같은 페이지의 다른 Monaco 에디터에도 적용된다.
 
 ```ts
 import * as monaco from 'monaco-editor'
@@ -118,13 +118,18 @@ const editor = monaco.editor.create(container, {
   value: '알림: ${event::severity}',
   language: 'zsl',
   'semanticHighlighting.enabled': true,
+  wordBasedSuggestions: 'off',
 })
-const diagnostics = attachZsl(monaco, editor)
+const diagnostics = attachZsl(monaco, editor, {
+  getSchema: () => [{ name: 'event', fields: [{ name: 'severity' }] }],
+})
 ```
 
-`attachZsl(monaco, editor)`는 현재 모델과 편집 중인 원문을 진단해 밑줄과 메시지를 표시한다. `diagnostics.dispose()`를 호출하거나 에디터를 해제하면 연결의 구독과 마커가 정리된다. 사용자 지정 `ZSL` 인스턴스를 쓰는 경우 두 함수에 같은 `{ zsl }` 옵션을 넘겨 하이라이트와 진단에 같은 입력 한도를 적용할 수 있다. [Monaco 연동 레퍼런스](api-reference/monaco.md#attachzsl)
+`attachZsl(monaco, editor)`는 현재 모델과 편집 중인 원문을 진단해 밑줄과 메시지를 표시한다. `diagnostics.dispose()`를 호출하거나 에디터를 해제하면 연결의 구독과 마커가 정리된다. 사용자 지정 `ZSL` 인스턴스를 쓰는 경우 두 함수에 같은 `{ zsl }` 옵션을 넘겨 하이라이트·완성과 진단에 같은 입력 한도를 적용할 수 있다. [Monaco 연동 레퍼런스](api-reference/monaco.md#attachzsl)
 
-같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
+`registerZslLanguage()`가 등록한 완성 제공자는 `::` 뒤에서 [`complete()`](#완성)로 하위 키 후보를 낸다. 입력 한도 안의 완성 요청마다 `attachZsl()`의 `getSchema()`로 스키마를 읽으므로 경로 완성에는 두 함수가 모두 필요하다. 연결은 모델 객체마다 마지막으로 그 모델을 맡은 연결의 `getSchema`를 쓴다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 경량 진입점 `monaco-editor/editor`를 쓰면 제안 위젯을 켜는 `suggestController.js`를 먼저 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#완성-제공자)
+
+같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자와 완성 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자·완성 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자와 완성 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
 
 ## 오류와 진단
 
@@ -160,4 +165,25 @@ zsl.diagnose('${a} ${1 +} ${2 *}').map(({ code, span }) => [code, span])
 //   ['MISSING_OPERAND', { start: 10, end: 10 }],
 //   ['MISSING_OPERAND', { start: 17, end: 17 }],
 // ]
+```
+
+## 완성
+
+`complete(source, offset, { schema })`는 커서 앞 경로의 하위 키를 [`ZslSchema`](api-reference/schema.md)에서 찾아 `{ span, items }`로 돌려준다. 모든 후보가 같은 `span`을 바꾼다. [완성 레퍼런스](api-reference/complete.md)
+
+- 스키마는 `{ name, fields? }` 배열이다. 배열 순서가 후보 순서다. `fields`가 없거나 빈 배열이면 그 아래에서 후보가 없다.
+- `::` 바로 뒤나 `::`에 붙은 편집 중 구간에서 후보를 낸다. `::` 앞이나 `::`와 편집 중 구간 사이에 공백이 있으면 후보가 없다. 커서가 `::` 바로 뒤에 있으면 커서 오른쪽에 공백이 있어도 후보를 낸다. 계산 구간 뒤, 닫힌 따옴표 뒤, 첫 구간(최상위 키)에서는 후보가 없다.
+- 키는 대소문자를 무시한 앞부분 일치로 거른다. 사용자가 작은따옴표나 큰따옴표를 열었으면 같은 따옴표로 키를 감싼다. 따옴표 없이 입력 중이면 식별자가 될 수 없는 키를 작은따옴표로 감싼다.
+- 원문 길이가 `maxInputLength`를 넘으면 원문을 읽지 않고 빈 결과를 돌려준다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`, `offset`이 범위 밖이면 `RangeError`를 던진다.
+
+```ts
+import { ZSL } from '@rnd2/zsl'
+
+const zsl = new ZSL()
+const schema = [
+  { name: 'event', fields: [{ name: 'severity' }, { name: '감시설정명' }] },
+]
+
+zsl.complete('${event::', 9, { schema }).items.map(({ text }) => text)
+// ['severity', "'감시설정명'"]
 ```

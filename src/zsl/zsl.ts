@@ -3,10 +3,16 @@ import {
   ZslInputLengthLimitExceededError,
   ZslInvalidSourceTypeError,
 } from '../exception/index.js'
+import { completeTemplate } from '../completion/complete.js'
 import { Expression } from '../expression/index.js'
 import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
-import type { ZslOptions, ZslToken } from './types.js'
+import type {
+  ZslCompleteOptions,
+  ZslCompletion,
+  ZslOptions,
+  ZslToken,
+} from './types.js'
 
 const DEFAULT_MAX_INPUT_LENGTH = 16_384
 const DEFAULT_MAX_OUTPUT_LENGTH = 65_536
@@ -19,14 +25,8 @@ export class ZSL {
     this.compile = this.compile.bind(this)
     this.tokenize = this.tokenize.bind(this)
     this.diagnose = this.diagnose.bind(this)
-    if (
-      options !== undefined &&
-      (typeof options !== 'object' ||
-        options === null ||
-        Array.isArray(options))
-    ) {
-      throw new TypeError('ZSL 옵션은 객체여야 합니다.')
-    }
+    this.complete = this.complete.bind(this)
+    validateOptions(options)
 
     this.maxInputLength =
       readLengthLimit('maxInputLength', options?.maxInputLength) ??
@@ -73,6 +73,41 @@ export class ZSL {
       }
     }
     return diagnostics
+  }
+
+  complete(
+    source: string,
+    offset: number,
+    options?: ZslCompleteOptions,
+  ): ZslCompletion {
+    validateSourceType(source)
+    if (
+      typeof offset !== 'number' ||
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      offset > source.length
+    ) {
+      throw new RangeError(
+        'offset 에는 0 이상 원문 길이 이하의 정수를 지정해야 합니다.',
+      )
+    }
+    validateOptions(options)
+    // 교체 범위에서 -0은 0으로 돌려준다.
+    const position = offset === 0 ? 0 : offset
+    const maxInputLength = this.maxInputLength
+    if (maxInputLength !== undefined && source.length > maxInputLength) {
+      return { span: { start: position, end: position }, items: [] }
+    }
+    return completeTemplate(source, position, options?.schema)
+  }
+}
+
+function validateOptions(options: unknown): void {
+  if (
+    options !== undefined &&
+    (typeof options !== 'object' || options === null || Array.isArray(options))
+  ) {
+    throw new TypeError('ZSL 옵션은 객체여야 합니다.')
   }
 }
 

@@ -43,6 +43,8 @@ const sidebars: SidebarsConfig = {
         'api-reference/token',
         'api-reference/monaco',
         'api-reference/diagnose',
+        'api-reference/complete',
+        'api-reference/schema',
         'api-reference/zsl-options',
         'api-reference/zsl-error',
         'api-reference/zsl-issue',

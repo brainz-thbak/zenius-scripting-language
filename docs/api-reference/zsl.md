@@ -1,6 +1,6 @@
 # ZSL
 
-템플릿을 컴파일·진단하거나 토큰으로 나누는 인스턴스를 생성한다. 인스턴스에 입력과 출력의 길이 한도를 지정할 수 있다.
+템플릿을 컴파일·진단·완성하거나 토큰으로 나누는 인스턴스를 생성한다. 인스턴스에 입력과 출력의 길이 한도를 지정할 수 있다.
 
 ```ts
 constructor(options?: ZslOptions)
@@ -14,15 +14,16 @@ constructor(options?: ZslOptions)
 
 ## 반환값
 
-`ZSL` 인스턴스. [`compile()`](compile.md)로 템플릿을 컴파일하고 [`tokenize()`](tokenize.md)로 토큰을 나누며 [`diagnose()`](diagnose.md)로 오류를 진단 배열로 받는다.
+`ZSL` 인스턴스. [`compile()`](compile.md)로 템플릿을 컴파일하고 [`tokenize()`](tokenize.md)로 토큰을 나누며 [`diagnose()`](diagnose.md)로 오류를 진단 배열로 받고 [`complete()`](complete.md)로 경로 키 후보를 받는다.
 
 ## 메서드
 
-| 메서드                            | 설명                                                                  |
-| --------------------------------- | --------------------------------------------------------------------- |
-| [`compile(source)`](compile.md)   | 템플릿 원문을 파싱하고 검사해 `Expression`을 반환한다.                |
-| [`tokenize(source)`](tokenize.md) | 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열로 나눈다. |
-| [`diagnose(source)`](diagnose.md) | 컴파일·검사 오류를 예외 대신 진단 배열로 돌려준다.                    |
+| 메서드                                             | 설명                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| [`compile(source)`](compile.md)                    | 템플릿 원문을 파싱하고 검사해 `Expression`을 반환한다.                |
+| [`tokenize(source)`](tokenize.md)                  | 쓰다 만 템플릿과 오류가 있는 템플릿도 원문 끝까지 토큰 배열로 나눈다. |
+| [`diagnose(source)`](diagnose.md)                  | 컴파일·검사 오류를 예외 대신 진단 배열로 돌려준다.                    |
+| [`complete(source, offset, options)`](complete.md) | 커서 앞 경로의 하위 키 후보와 바꿀 원문 범위를 돌려준다.              |
 
 ## 설명
 
@@ -48,4 +49,5 @@ zsl.tokenize('합계: ${4 + 6}')
 - [`ZSL.compile()`](compile.md)
 - [`ZSL.tokenize()`](tokenize.md)
 - [`ZSL.diagnose()`](diagnose.md)
+- [`ZSL.complete()`](complete.md)
 - [`Expression.evaluate()`](evaluate.md)
