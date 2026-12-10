@@ -368,7 +368,7 @@ zsl.compile('${true && 1}').evaluate()
 
 ### ZslInvalidSourceTypeError
 
-`INVALID_SOURCE_TYPE`. `compile()`, `tokenize()`, `diagnose()`에 전달한 런타임 인자가 문자열이 아니다.
+`INVALID_SOURCE_TYPE`. `compile()`, `tokenize()`, `diagnose()`, `complete()`, `signatureHelp()`에 전달한 `source`가 문자열이 아니다.
 
 ```ts
 Reflect.apply(zsl.compile, zsl, [null])
@@ -391,7 +391,7 @@ new ZSL({ maxOutputLength: 2 }).compile('abc').evaluate()
 new ZSL({ maxOutputLength: 5 }).compile("${'abc' + 'def'}").evaluate()
 ```
 
-[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`ZSL.tokenize()`](tokenize.md) · [`ZSL.diagnose()`](diagnose.md) · [`Expression.evaluate()`](evaluate.md)
+[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`ZSL.tokenize()`](tokenize.md) · [`ZSL.diagnose()`](diagnose.md) · [`ZSL.complete()`](complete.md) · [`ZSL.signatureHelp()`](signature-help.md) · [`Expression.evaluate()`](evaluate.md)
 
 ## AST 스냅샷 오류
 

@@ -11,6 +11,7 @@ import {
   existKeyword,
   isCallableName,
   isListOperationName,
+  listOperationArgumentCount,
 } from '../callable-names.js'
 import {
   ZslConsecutiveUnaryOperatorError,
@@ -316,7 +317,7 @@ function toList(
   throw new ZslInvalidArgumentCountError(
     {
       functionName: name,
-      expectedArguments: name === 'COUNT' ? 1 : 2,
+      expectedArguments: listOperationArgumentCount(name),
       actualArguments: args.length,
     },
     span,

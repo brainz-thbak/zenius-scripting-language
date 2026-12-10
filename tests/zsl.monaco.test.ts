@@ -18,8 +18,10 @@ function mockMonaco() {
       | PromiseLike<languages.IMonarchLanguage>
     semantic?: languages.DocumentSemanticTokensProvider
     completion?: languages.CompletionItemProvider
+    signature?: languages.SignatureHelpProvider
   } = {}
   const completionEvents: string[] = []
+  const signatureEvents: string[] = []
   const setModelMarkers = vi.fn<ZslMarkerMonaco['editor']['setModelMarkers']>()
   const monaco = {
     editor: { setModelMarkers },
@@ -59,9 +61,26 @@ function mockMonaco() {
           },
         }
       },
+      registerSignatureHelpProvider(id, provider) {
+        signatureEvents.push(`set signature ${String(id)}`)
+        active.signature = provider
+        return {
+          dispose() {
+            signatureEvents.push('dispose signature')
+            delete active.signature
+          },
+        }
+      },
     },
   } satisfies ZslMonaco & ZslMarkerMonaco
-  return { monaco, events, completionEvents, active, setModelMarkers }
+  return {
+    monaco,
+    events,
+    completionEvents,
+    signatureEvents,
+    active,
+    setModelMarkers,
+  }
 }
 
 let mockModelId = 0
@@ -294,7 +313,7 @@ describe('registerZslLanguage', () => {
   })
 
   it('replaces providers and only disposes the active registration', () => {
-    const { monaco, active, events } = mockMonaco()
+    const { monaco, active, events, signatureEvents } = mockMonaco()
     const first = registerZslLanguage(monaco)
     const second = registerZslLanguage(monaco)
 
@@ -305,20 +324,30 @@ describe('registerZslLanguage', () => {
       'dispose semantic',
       'set semantic zsl',
     ])
+    expect(signatureEvents).toEqual([
+      'set signature zsl',
+      'dispose signature',
+      'set signature zsl',
+    ])
     expect(active.monarch).toBeDefined()
     expect(active.semantic).toBeDefined()
     events.length = 0
+    signatureEvents.length = 0
     first.dispose()
     first.dispose()
     expect(events).toEqual([])
+    expect(signatureEvents).toEqual([])
     expect(active.monarch).toBeDefined()
     expect(active.semantic).toBeDefined()
+    expect(active.signature).toBeDefined()
 
     second.dispose()
     second.dispose()
     expect(events).toEqual(['dispose semantic'])
+    expect(signatureEvents).toEqual(['dispose signature'])
     expect(active.monarch).toBeDefined()
     expect(active.semantic).toBeUndefined()
+    expect(active.signature).toBeUndefined()
     expect(monaco.languages.getLanguages()).toEqual([{ id: 'zsl' }])
   })
 
@@ -793,6 +822,64 @@ describe('completion provider', () => {
     expect(() => provideCompletions(active.completion, model, 9)).toThrow(
       expect.toSatisfy((thrown: unknown) => thrown === error),
     )
+  })
+})
+
+describe('signature help provider', () => {
+  function provideSignatureHelp(
+    provider: languages.SignatureHelpProvider | undefined,
+    model: ReturnType<typeof mockModel>,
+    offset: number,
+  ): unknown {
+    if (!provider) throw new Error('Expected a signature help provider')
+    return Reflect.apply(provider.provideSignatureHelp, provider, [
+      model,
+      model.getPositionAt(offset),
+      { isCancellationRequested: false },
+      { triggerKind: 1, isRetrigger: false },
+    ])
+  }
+
+  it('describes the enclosing call without attaching the editor', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco)
+    const source = '${FORMAT_NUM(1, '
+
+    expect(active.signature?.signatureHelpTriggerCharacters).toEqual(['(', ','])
+    expect(active.signature?.signatureHelpRetriggerCharacters).toEqual([')'])
+    expect(
+      provideSignatureHelp(active.signature, mockModel(source), source.length),
+    ).toEqual({
+      value: {
+        signatures: [
+          {
+            label: 'FORMAT_NUM(number, pattern)',
+            documentation: '숫자를 지정한 서식의 문자열로 표시한다.',
+            parameters: [
+              { label: [11, 17], documentation: '유한한 number 또는 bigint.' },
+              { label: [19, 26], documentation: '숫자 서식을 담은 문자열.' },
+            ],
+          },
+        ],
+        activeSignature: 0,
+        activeParameter: 1,
+      },
+      dispose: expect.any(Function),
+    })
+  })
+
+  it('returns null outside a call and over the length limit', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco)
+    expect(provideSignatureHelp(active.signature, mockModel('${a '), 4)).toBe(
+      null,
+    )
+
+    registerZslLanguage(monaco, { zsl: new ZSL({ maxInputLength: 5 }) })
+    const longModel = mockModel('${NUM(')
+    const getValue = vi.spyOn(longModel, 'getValue')
+    expect(provideSignatureHelp(active.signature, longModel, 6)).toBe(null)
+    expect(getValue).not.toHaveBeenCalled()
   })
 })
 

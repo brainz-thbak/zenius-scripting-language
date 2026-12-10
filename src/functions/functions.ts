@@ -25,12 +25,24 @@ interface BuiltinFunction {
   readonly evaluate: EvaluateFunction
 }
 
-export const builtinFunctions: ReadonlyMap<string, BuiltinFunction> = new Map([
-  ['FORMAT_NUM', { argumentCount: 2, evaluate: formatNum }],
-  ['FORMAT_DATE', { argumentCount: 3, evaluate: formatDate }],
-  ['NUM', { argumentCount: 1, evaluate: num }],
-  ['DATE', { argumentCount: 1, evaluate: date }],
-])
+const builtinFunctionTable = {
+  FORMAT_NUM: { argumentCount: 2, evaluate: formatNum },
+  FORMAT_DATE: { argumentCount: 3, evaluate: formatDate },
+  NUM: { argumentCount: 1, evaluate: num },
+  DATE: { argumentCount: 1, evaluate: date },
+} as const satisfies Record<string, BuiltinFunction>
+
+export type BuiltinArgumentCounts = {
+  readonly [Name in keyof typeof builtinFunctionTable]: (typeof builtinFunctionTable)[Name]['argumentCount']
+}
+
+export const builtinFunctions: ReadonlyMap<string, BuiltinFunction> = new Map(
+  Object.entries(builtinFunctionTable),
+)
+
+export const builtinFunctionNames = Object.keys(
+  builtinFunctionTable,
+) as readonly (keyof BuiltinArgumentCounts)[]
 
 export function resolveCall(call: CallAst): EvaluateFunction {
   const fn = builtinFunctions.get(call.name)

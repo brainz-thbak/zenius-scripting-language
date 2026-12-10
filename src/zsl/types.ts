@@ -79,3 +79,19 @@ export interface ZslCompletion {
   readonly span: SourceSpan
   readonly items: readonly ZslCompletionItem[]
 }
+
+export interface ZslFunctionParameter {
+  readonly name: string
+  readonly description: string
+}
+
+export interface ZslFunctionSignature {
+  readonly name: string
+  readonly description: string
+  readonly parameters: readonly ZslFunctionParameter[]
+}
+
+export interface ZslSignatureHelp {
+  readonly signature: ZslFunctionSignature
+  readonly activeParameter: number
+}

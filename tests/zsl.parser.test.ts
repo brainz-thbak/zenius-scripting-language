@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { SourceSpan } from '../src/ast/index.js'
-import { callableNames } from '../src/callable-names.js'
+import { callableNames, zslFunctionSignatures } from '../src/callable-names.js'
 import {
   ZslConsecutiveUnaryOperatorError,
   ZslSyntaxError,
@@ -107,6 +107,25 @@ describe('parseExpression', () => {
         { kind: 'literal', value: 'UTC' },
       ],
     })
+  })
+
+  it('names the same parameters as the call forms in the function docs', () => {
+    const directory = new URL('../docs/functions/', import.meta.url)
+    const forms = readdirSync(directory).map((file) => {
+      const doc = readFileSync(new URL(file, directory), 'utf8')
+      const [, name = file, parameters = ''] =
+        /^## 호출 형식\n+```text\n([A-Z_]+)\(([^)]*)\)\n```/m.exec(doc) ?? []
+      return [name, parameters.split(', ')]
+    })
+
+    expect(forms.sort()).toEqual(
+      zslFunctionSignatures
+        .map(({ name, parameters }) => [
+          name,
+          parameters.map((parameter) => parameter.name),
+        ])
+        .sort(),
+    )
   })
 
   it('accepts every callable named in the EBNF and callable name table', () => {

@@ -1,9 +1,12 @@
 import type { SourceSpan } from '../ast/index.js'
-import { isPathOnlyCallableName } from '../callable-names.js'
+import {
+  findFunctionSignature,
+  isPathOnlyCallableName,
+} from '../callable-names.js'
 import { scanToken } from '../lexer/index.js'
 import { isStringQuote, type StringQuote } from '../lexer/quoted-string.js'
 import { tokenizeTemplate } from '../zsl/tokenize.js'
-import type { ZslToken, ZslTokenKind } from '../zsl/types.js'
+import type { ZslSignatureHelp, ZslToken, ZslTokenKind } from '../zsl/types.js'
 
 interface EditedSegment {
   readonly span: SourceSpan
@@ -204,31 +207,99 @@ function hasUnpairedQuestion(
   tokens: readonly ZslToken[],
   colon: number,
 ): boolean {
-  let depth = 0
   let colons = 0
-  for (let index = colon - 1; index >= 0; index--) {
+  for (const index of scanOuterTokens(tokens, colon)) {
     switch (tokens[index].kind) {
       case 'templateOpen':
-        return false
-      case 'rightParen':
-        depth++
-        break
+      case 'templateClose':
       case 'leftParen':
-        if (depth === 0) return false
-        depth--
-        break
+        return false
       case 'colon':
-        if (depth === 0) colons++
+        colons++
         break
       case 'question':
-        if (depth === 0) {
-          if (colons === 0) return true
-          colons--
-        }
+        if (colons === 0) return true
+        colons--
         break
     }
   }
   return false
+}
+
+export function findSignatureHelp(
+  source: string,
+  offset: number,
+): ZslSignatureHelp | undefined {
+  const tokens = tokenizeTemplate(source)
+  // 커서에 걸친 토큰은 괄호나 쉼표로 보지 않는다.
+  const end = tokens.findIndex((token) => token.span.end > offset)
+  let commas = 0
+  for (const index of scanOuterTokens(
+    tokens,
+    end === -1 ? tokens.length : end,
+  )) {
+    switch (tokens[index].kind) {
+      case 'templateOpen':
+      case 'templateClose':
+        return undefined
+      case 'comma':
+        commas++
+        break
+      case 'leftParen': {
+        const callee = tokens[index - 1]
+        if (!isBareNameToken(callee)) {
+          // 묶음 괄호와 경로 계산 구간 괄호 안은 바깥 호출의 같은 인자다.
+          commas = 0
+          break
+        }
+        const signature = readCallSignature(source, tokens, index - 1, callee)
+        return signature && { signature, activeParameter: commas }
+      }
+    }
+  }
+  return undefined
+}
+
+function readCallSignature(
+  source: string,
+  tokens: readonly ZslToken[],
+  index: number,
+  token: BareNameToken,
+) {
+  const { first, span } = readBareName(tokens, index, token)
+  if (tokens[first - 1]?.kind === 'pathSeparator') {
+    return undefined
+  }
+  for (let name = first; name <= index; name++) {
+    const nameToken = tokens[name]
+    if (Object.hasOwn(nameToken, 'error') && nameToken.error !== undefined) {
+      return undefined
+    }
+  }
+  return findFunctionSignature(source.slice(span.start, span.end))
+}
+
+// end 앞 토큰을 뒤로 훑으며 닫힌 괄호 쌍과 그 안쪽을 건너뛴다.
+// 템플릿 경계는 괄호 깊이와 관계없이 내준다.
+function* scanOuterTokens(
+  tokens: readonly ZslToken[],
+  end: number,
+): Generator<number> {
+  let depth = 0
+  for (let index = end - 1; index >= 0; index--) {
+    const { kind } = tokens[index]
+    if (kind === 'rightParen') {
+      depth++
+    } else if (kind === 'leftParen' && depth > 0) {
+      depth--
+    } else if (
+      depth === 0 ||
+      kind === 'templateOpen' ||
+      kind === 'templateClose'
+    ) {
+      yield index
+    }
+  }
 }
 
 function readEditedPath(

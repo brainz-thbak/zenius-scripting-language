@@ -4,6 +4,7 @@ import { createCompletionProvider } from './completion.js'
 import { disposeAll } from './dispose-all.js'
 import { monarchLanguage } from './monarch.js'
 import { createSemanticTokensProvider } from './semantic-tokens.js'
+import { createSignatureHelpProvider } from './signature-help.js'
 
 export interface ZslMonaco {
   readonly languages: Pick<
@@ -13,6 +14,7 @@ export interface ZslMonaco {
     | 'setMonarchTokensProvider'
     | 'registerDocumentSemanticTokensProvider'
     | 'registerCompletionItemProvider'
+    | 'registerSignatureHelpProvider'
   >
 }
 
@@ -59,6 +61,11 @@ export function registerZslLanguage(
         languages.registerCompletionItemProvider(
           languageId,
           createCompletionProvider(zsl),
+        ),
+      () =>
+        languages.registerSignatureHelpProvider(
+          languageId,
+          createSignatureHelpProvider(zsl),
         ),
     ]
     for (const registerProvider of registerProviders) {

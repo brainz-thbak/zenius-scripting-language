@@ -45,6 +45,7 @@ const sidebars: SidebarsConfig = {
         'api-reference/diagnose',
         'api-reference/complete',
         'api-reference/schema',
+        'api-reference/signature-help',
         'api-reference/zsl-options',
         'api-reference/zsl-error',
         'api-reference/zsl-issue',

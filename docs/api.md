@@ -1,6 +1,6 @@
 # 공개 API
 
-패키지 `@rnd2/zsl`은 `ZSL`과 오류 클래스를 내보낸다. `Expression`, `ZslCompleteOptions`, `ZslCompletion`, `ZslCompletionItem`, `ZslDiagnostic`, `ZslIssue`, `ZslOptions`, `ZslSchema`, `ZslSchemaField`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
+패키지 `@rnd2/zsl`은 `ZSL`, 함수 시그니처 표 `zslFunctionSignatures`와 오류 클래스를 내보낸다. `Expression`, `ZslCompleteOptions`, `ZslCompletion`, `ZslCompletionItem`, `ZslDiagnostic`, `ZslFunctionParameter`, `ZslFunctionSignature`, `ZslIssue`, `ZslOptions`, `ZslSchema`, `ZslSchemaField`, `ZslSignatureHelp`, `ZslToken`, `ZslTokenKind`, `ZslTokenError`, `ZslTokenErrorCode`는 타입으로 가져올 수 있다. [패키지 진입점](../src/zsl/index.ts)
 
 각 공개 항목의 시그니처, 매개변수, 반환값과 예제는 [API 레퍼런스](api-reference/index.md)에서 확인한다.
 
@@ -129,7 +129,9 @@ const diagnostics = attachZsl(monaco, editor, {
 
 `registerZslLanguage()`가 등록한 제공자는 [`complete()`](#완성)로 피연산자 자리의 함수 이름과 경로 키를 완성한다. 키 후보를 사용하려면 `attachZsl()`에 `getSchema`를 넘긴다. 모델 원문이 입력 한도를 넘거나, `:`가 트리거한 요청인데 커서 바로 앞 두 글자가 `::`가 아니면 `getSchema()`를 부르지 않고 빈 결과를 돌려준다. 그 밖의 요청마다 모델의 `getSchema()`를 호출한다. `::`로 끝나는 후보를 선택하면 하위 키 완성을 다시 요청한다. 하위 키가 없으면 ZSL 후보는 없다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 경량 진입점 `monaco-editor/editor`를 쓰면 제안 위젯을 켜는 `suggestController.js`를 먼저 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#완성-제공자)
 
-같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자와 완성 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자·완성 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자와 완성 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
+같은 등록의 시그니처 제공자는 [`signatureHelp()`](#시그니처-도움말)로 커서를 감싼 호출의 인자 목록과 현재 인자를 보여 준다. `(`나 `,`를 입력하면 Monaco가 도움말을 요청하고, 표시할 결과가 있으면 위젯을 연다. `)`를 입력하면 위젯이 열려 있거나 도움말 요청이 처리 중일 때만 다시 요청한다. 마우스로 인자 안을 클릭할 때는 열지 않으므로 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>로 연다. 모델 원문이 입력 한도를 넘으면 원문을 읽지 않는다. 경량 진입점을 쓰면 `monaco-editor/features/parameterHints/register`를 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#시그니처-제공자)
+
+같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자, 완성 제공자, 시그니처 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자·완성 제공자·시그니처 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자, 완성 제공자, 시그니처 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
 
 ## 오류와 진단
 
@@ -190,4 +192,29 @@ zsl.complete('${event::', 9, { schema }).items.map(({ text }) => text)
 
 zsl.complete('${for', 5).items.map(({ text }) => text)
 // ['FORMAT_NUM', 'FORMAT_DATE']
+```
+
+## 시그니처 도움말
+
+`signatureHelp(source, offset)`는 커서를 감싼 함수 호출의 시그니처와 커서가 있는 인자의 위치를 `{ signature, activeParameter }`로 돌려준다. 감싼 호출이 없으면 `undefined`다. [시그니처 도움말 레퍼런스](api-reference/signature-help.md)
+
+- `signature`는 `{ name, description, parameters: [{ name, description }] }`이고 `zslFunctionSignatures`에 있는 같은 객체다. 인자 이름은 [함수 문서](functions.md)의 호출 형식 이름이고 설명은 마크다운 없는 평문이다.
+- `activeParameter`는 그 호출의 괄호 깊이에서 커서 앞에 있는 `,`의 수다. 문자열 안이나 안쪽 괄호 안의 `,`는 세지 않는다. 인자 수 이상이어도 그대로 돌려준다.
+- 이름 뒤의 `(`가 호출 괄호다. 묶음 괄호와 경로 계산 구간 괄호 안은 바깥 호출의 같은 인자로 본다. 호출 가능한 이름이 아닌 호출 괄호(`${num(|`, `${event::NUM(|`, `${FORMAT_NUM(한NUM(|`)에 닿거나 표현식 밖이면 `undefined`다.
+- 커서 앞에서 닫힌 호출은 건너뛴다. `${FORMAT_NUM(NUM(1)|, "0")}`에서는 바깥 호출인 `FORMAT_NUM`의 시그니처와 `activeParameter: 0`을 돌려준다. `${NUM(1)|`에서는 커서를 감싼 호출이 없어 `undefined`를 돌려준다.
+- 원문 길이가 `maxInputLength`를 넘으면 원문을 읽지 않고 `undefined`를 돌려준다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`, `offset`이 `0` 이상 `source.length` 이하의 정수가 아니면 `RangeError`를 던진다.
+
+`zslFunctionSignatures`는 호출 가능한 이름 순서(`FORMAT_NUM`, `FORMAT_DATE`, `NUM`, `DATE`, `EXIST`, `COUNT`, `JOIN`, `CONTAINS`)의 얼린 시그니처 배열이다. 커서 위치 없이 함수 목록과 설명을 보여 줄 때 쓴다.
+
+```ts
+import { ZSL, zslFunctionSignatures } from '@rnd2/zsl'
+
+const zsl = new ZSL()
+
+zsl.signatureHelp('${FORMAT_NUM(event::count, ', 27)
+// { signature: { name: 'FORMAT_NUM', … }, activeParameter: 1 }
+
+zsl.signatureHelp('${NUM(1)', 8) // undefined
+
+zslFunctionSignatures.length // 8
 ```

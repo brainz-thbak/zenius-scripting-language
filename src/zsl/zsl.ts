@@ -4,6 +4,7 @@ import {
   ZslInvalidSourceTypeError,
 } from '../exception/index.js'
 import { completeTemplate } from '../completion/complete.js'
+import { findSignatureHelp } from '../completion/path-position.js'
 import { Expression } from '../expression/index.js'
 import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
@@ -11,6 +12,7 @@ import type {
   ZslCompleteOptions,
   ZslCompletion,
   ZslOptions,
+  ZslSignatureHelp,
   ZslToken,
 } from './types.js'
 
@@ -26,6 +28,7 @@ export class ZSL {
     this.tokenize = this.tokenize.bind(this)
     this.diagnose = this.diagnose.bind(this)
     this.complete = this.complete.bind(this)
+    this.signatureHelp = this.signatureHelp.bind(this)
     validateOptions(options)
 
     this.maxInputLength =
@@ -81,16 +84,7 @@ export class ZSL {
     options?: ZslCompleteOptions,
   ): ZslCompletion {
     validateSourceType(source)
-    if (
-      typeof offset !== 'number' ||
-      !Number.isInteger(offset) ||
-      offset < 0 ||
-      offset > source.length
-    ) {
-      throw new RangeError(
-        'offset 에는 0 이상 원문 길이 이하의 정수를 지정해야 합니다.',
-      )
-    }
+    validateOffset(source, offset)
     validateOptions(options)
     // 교체 범위에서 -0은 0으로 돌려준다.
     const position = offset === 0 ? 0 : offset
@@ -99,6 +93,29 @@ export class ZSL {
       return { span: { start: position, end: position }, items: [] }
     }
     return completeTemplate(source, position, options)
+  }
+
+  signatureHelp(source: string, offset: number): ZslSignatureHelp | undefined {
+    validateSourceType(source)
+    validateOffset(source, offset)
+    const maxInputLength = this.maxInputLength
+    if (maxInputLength !== undefined && source.length > maxInputLength) {
+      return undefined
+    }
+    return findSignatureHelp(source, offset)
+  }
+}
+
+function validateOffset(source: string, offset: unknown): void {
+  if (
+    typeof offset !== 'number' ||
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > source.length
+  ) {
+    throw new RangeError(
+      'offset 에는 0 이상 원문 길이 이하의 정수를 지정해야 합니다.',
+    )
   }
 }
 

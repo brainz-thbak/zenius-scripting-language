@@ -1,6 +1,6 @@
 # Monaco Editor 연동
 
-ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰·완성 제공자를 등록하고, 에디터에 진단 마커와 스키마를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
+ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰·완성·시그니처 제공자를 등록하고, 에디터에 진단 마커와 스키마를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
 
 ## `registerZslLanguage()`
 
@@ -11,18 +11,18 @@ registerZslLanguage(
 ): IDisposable
 ```
 
-| 매개변수  | 타입                         | 설명                                                      |
-| --------- | ---------------------------- | --------------------------------------------------------- |
-| `monaco`  | `ZslMonaco`                  | 앱이 사용하는 Monaco Editor 객체.                         |
-| `options` | `RegisterZslLanguageOptions` | 토큰을 나누고 완성할 `ZSL` 인스턴스를 지정하는 선택 인자. |
+| 매개변수  | 타입                         | 설명                                                                        |
+| --------- | ---------------------------- | --------------------------------------------------------------------------- |
+| `monaco`  | `ZslMonaco`                  | 앱이 사용하는 Monaco Editor 객체.                                           |
+| `options` | `RegisterZslLanguageOptions` | 토큰을 나누고 완성하고 시그니처를 찾을 `ZSL` 인스턴스를 지정하는 선택 인자. |
 
-`ZslMonaco.languages`에는 `getLanguages`, `register`, `setMonarchTokensProvider`, `registerDocumentSemanticTokensProvider`, `registerCompletionItemProvider`가 필요하다. `monaco-editor`와 `monaco-editor/editor`에서 가져온 네임스페이스를 모두 전달할 수 있다.
+`ZslMonaco.languages`에는 `getLanguages`, `register`, `setMonarchTokensProvider`, `registerDocumentSemanticTokensProvider`, `registerCompletionItemProvider`, `registerSignatureHelpProvider`가 필요하다. `monaco-editor`와 `monaco-editor/editor`에서 가져온 네임스페이스를 모두 전달할 수 있다.
 
-`RegisterZslLanguageOptions.zsl`은 선택적인 읽기 전용 `ZSL` 속성이다. 생략하면 등록 시 기본 `ZSL` 인스턴스를 생성한다. `@rnd2/zsl/monaco`는 ESM 전용이므로 이 옵션의 타입은 본체 ESM 진입점(`import { ZSL } from '@rnd2/zsl'`)의 `ZSL`이다. CommonJS(`require`)로 가져온 `ZSL` 인스턴스를 넘기면 TypeScript가 타입 오류(TS2322)를 보고한다. 어댑터와 같은 ESM 진입점에서 `ZSL`을 가져와 넘긴다. 모델 원문이 인스턴스의 `maxInputLength`를 넘으면 semantic tokens 제공자와 완성 제공자가 원문을 읽지 않고 빈 결과를 반환한다. semantic tokens 제공자는 취소된 요청에 `null`을 반환한다. [ZSL 옵션](zsl-options.md)
+`RegisterZslLanguageOptions.zsl`은 선택적인 읽기 전용 `ZSL` 속성이다. 생략하면 등록 시 기본 `ZSL` 인스턴스를 생성한다. `@rnd2/zsl/monaco`는 ESM 전용이므로 이 옵션의 타입은 본체 ESM 진입점(`import { ZSL } from '@rnd2/zsl'`)의 `ZSL`이다. CommonJS(`require`)로 가져온 `ZSL` 인스턴스를 넘기면 TypeScript가 타입 오류(TS2322)를 보고한다. 어댑터와 같은 ESM 진입점에서 `ZSL`을 가져와 넘긴다. 모델 원문이 인스턴스의 `maxInputLength`를 넘으면 semantic tokens 제공자와 완성 제공자는 원문을 읽지 않고 빈 결과를, 시그니처 제공자는 원문을 읽지 않고 `null`을 반환한다. semantic tokens 제공자는 취소된 요청에 `null`을 반환한다. [ZSL 옵션](zsl-options.md)
 
-이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자와 완성 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자와 완성 제공자는 이전 것과 새 것 두 개씩 함께 활성으로 남는다.
+이 함수는 언어 id `'zsl'`이 없을 때 언어를 등록한다. 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 호출할 때 Monarch 토크나이저는 `monaco.languages` 객체마다 한 번 등록하고, 같은 객체에 다시 호출하면 semantic tokens 제공자, 완성 제공자, 시그니처 제공자만 교체한다. 등록 상태는 `@rnd2/zsl/monaco` 모듈 인스턴스 안에 유지되므로 같은 `monaco`에는 한 모듈 인스턴스에서 등록해야 한다. 호출하는 쪽 모듈만 다시 로드되면 교체가 성립하지만, `@rnd2/zsl/monaco` 모듈 자체가 새 인스턴스로 다시 평가되면 이전 등록을 알지 못한다. Monarch는 다시 등록되어 활성 토크나이저는 새 것 하나로 바뀌지만 이전 토크나이저의 설정 구독은 남고, semantic tokens 제공자, 완성 제공자, 시그니처 제공자는 이전 것과 새 것 두 개씩 함께 활성으로 남는다.
 
-반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자와 완성 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
+반환값은 Monaco의 `IDisposable`이다. 현재 등록의 `dispose()`를 호출하면 semantic tokens 제공자, 완성 제공자, 시그니처 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 교체되었거나 이미 해제된 등록의 `dispose()`는 아무 동작도 하지 않는다.
 
 ### 완성 제공자
 
@@ -37,6 +37,18 @@ registerZslLanguage(
 - `sortText`는 후보 순서를 0으로 채운 번호다. 퍼지 점수와 단어 거리가 같은 후보 사이에서 엔진 순서가 지켜진다. `filterText`는 `span.start`부터 커서까지의 원문이고, 비어 있으면 `text`다.
 - 후보가 있는 결과는 `incomplete: true`다. Monaco가 다시 요청할 때마다 `complete()`가 새 접두사로 다시 거른다. Monaco가 다시 요청하지 않는 입력에서는 위젯이 이전 결과를 Monaco의 퍼지 필터로 다시 거르므로 새 `complete()` 결과와 다를 수 있다.
 - `getSchema()`나 `complete()`가 예외를 던지면 제공자는 잡지 않는다. Monaco가 제공자 예외를 격리해 보고하고(취소 예외 제외) 편집은 계속된다.
+
+### 시그니처 제공자
+
+언어 id `'zsl'`의 시그니처 제공자는 `registerZslLanguage()`에 넘긴 `zsl` 인스턴스의 `signatureHelp()`를 부른다. `attachZsl()` 없이 언어를 등록하면 사용할 수 있다. [시그니처 도움말 레퍼런스](signature-help.md)
+
+- 트리거 문자는 `(`와 `,`다. Monaco는 표시할 결과가 있을 때 위젯을 연다. `)`는 위젯이 열려 있거나 도움말 요청이 처리 중일 때만 다시 요청하는 문자(`signatureHelpRetriggerCharacters`)다. 위젯이 열린 동안에는 키보드로 커서를 옮기거나 편집할 때도 다시 요청한다.
+- 마우스로 인자 안을 클릭할 때는 열지 않는다. 호출 안에 커서를 두고 수동 명령 `editor.action.triggerParameterHints`(<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>)로 연다. 마우스로 커서를 옮기면 Monaco가 위젯을 닫는다.
+- 모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽지 않고 `null`을 돌려준다. 모델 원문과 `model.getOffsetAt(position)`으로 얻은 오프셋을 `signatureHelp()`에 넘기고, 결과가 `undefined`면 `null`을 돌려준다.
+- 결과는 시그니처 하나다. `activeSignature`는 `0`, `activeParameter`는 엔진 값이다. 인자 수 이상이면 위젯이 아무 인자도 강조하지 않는다.
+- 시그니처 `label`은 `NAME(p1, p2)`이다. 각 인자의 `label`은 시그니처 `label` 안에서 인자 이름이 차지하는 `[start, end)` 오프셋이다. `FORMAT_NUM(number, pattern)`의 `pattern`은 `[19, 26)`이다. 시그니처와 인자의 `documentation`은 설명 평문이다.
+- 결과의 `dispose()`는 아무 동작도 하지 않는다.
+- `signatureHelp()`가 예외를 던지면 제공자는 잡지 않는다. Monaco가 제공자 예외를 격리해 보고하고(취소 예외 제외) 편집은 계속된다.
 
 ## `attachZsl()`
 
@@ -119,6 +131,12 @@ import 'monaco-editor/features/gotoError/register'
 
 ```ts
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js'
+```
+
+경량 진입점에서 시그니처 위젯을 표시하려면 대상 에디터를 생성하기 전에 `monaco-editor/features/parameterHints/register`를 불러온다. 위젯과 수동 명령을 이 모듈이 등록한다.
+
+```ts
+import 'monaco-editor/features/parameterHints/register'
 ```
 
 빠른 제안과 수동 완성에서 ZSL 결과가 비어 있으면 Monaco의 단어 기반 제공자가 문서의 단어를 후보로 낸다. `:`, `'`, `"`가 트리거한 요청은 ZSL 결과가 비어 있어도 단어 기반 제공자를 부르지 않는다. ZSL 완성 후보만 보이려면 에디터 옵션에 `wordBasedSuggestions: 'off'`를 둔다. 이 옵션은 전역 에디터 설정이라 같은 페이지의 다른 Monaco 에디터에도 적용된다.

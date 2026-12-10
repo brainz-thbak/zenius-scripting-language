@@ -4,6 +4,7 @@ import {
   type ZslCompletionItem,
   ZslInvalidSourceTypeError,
   type ZslSchema,
+  zslFunctionSignatures,
 } from '../src/zsl/index.js'
 
 const schema: ZslSchema = [
@@ -201,5 +202,84 @@ describe('ZSL operand completion', () => {
     expect(
       zsl.compile(completed).evaluate({ 감시설정명: { x: 'context value' } }),
     ).toBe('context value')
+  })
+})
+
+describe('ZSL signature help', () => {
+  const zsl = new ZSL()
+
+  it.each<[markedSource: string, expected?: readonly [string, number]]>([
+    ['${FORMAT_NUM(event::count, |', ['FORMAT_NUM', 1]],
+    ['${JOIN(event::tags, |', ['JOIN', 1]],
+    ['${FORMAT_NUM(NUM(|', ['NUM', 0]],
+    ['${FORMAT_NUM (|', ['FORMAT_NUM', 0]],
+    ['${FORMAT_NUM(|)}', ['FORMAT_NUM', 0]],
+    ["${JOIN(event::tags, ', |", ['JOIN', 1]],
+    ['${FORMAT_NUM("a,b", |', ['FORMAT_NUM', 1]],
+    ['${FORMAT_NUM((1 + |', ['FORMAT_NUM', 0]],
+    ['${FORMAT_NUM(1, (2 |', ['FORMAT_NUM', 1]],
+    ['${EXIST(event::(keys::|', ['EXIST', 0]],
+    ['${FORMAT_NUM(NUM(1), |', ['FORMAT_NUM', 1]],
+    ['${NUM(1, |', ['NUM', 1]],
+    ['${num(|'],
+    ['${event::NUM(|'],
+    ['${event:: NUM(|'],
+    ['${NUM(FOO(|'],
+    ['${FORMAT_NUM(한NUM(|'],
+    ['${NU|M(1)}'],
+    ['${NUM|(1)}'],
+    ['${NUM(1)|'],
+    ['${NUM(1)} |'],
+    ['NUM(|'],
+    ['${|'],
+    ['${NUM(1)} x ${FORMAT_NUM(|', ['FORMAT_NUM', 0]],
+  ])('finds the enclosing call in %s', (markedSource, expected) => {
+    const offset = markedSource.indexOf('|')
+    const source = markedSource.replace('|', '')
+    const help = zsl.signatureHelp(source, offset)
+    expect(help && [help.signature.name, help.activeParameter]).toEqual(
+      expected,
+    )
+  })
+
+  it('validates the source and offset like complete', () => {
+    expect(() => Reflect.apply(zsl.signatureHelp, zsl, [1, 0])).toThrow(
+      ZslInvalidSourceTypeError,
+    )
+    expect(() => zsl.signatureHelp('', 1)).toThrow(RangeError)
+  })
+
+  it('returns undefined over the input length limit', () => {
+    const limited = new ZSL({ maxInputLength: 5 })
+    expect(limited.signatureHelp('${NUM(', 6)).toBeUndefined()
+  })
+
+  it('exposes the frozen signature table it returns', () => {
+    expect(
+      zslFunctionSignatures.map(({ name, parameters }) => [
+        name,
+        parameters.map((parameter) => parameter.name),
+      ]),
+    ).toEqual([
+      ['FORMAT_NUM', ['number', 'pattern']],
+      ['FORMAT_DATE', ['value', 'pattern', 'timeZone']],
+      ['NUM', ['value']],
+      ['DATE', ['value']],
+      ['EXIST', ['path']],
+      ['COUNT', ['path']],
+      ['JOIN', ['path', 'separator']],
+      ['CONTAINS', ['path', 'value']],
+    ])
+    expect(Object.isFrozen(zslFunctionSignatures)).toBe(true)
+    for (const signature of zslFunctionSignatures) {
+      expect(Object.isFrozen(signature)).toBe(true)
+      expect(Object.isFrozen(signature.parameters)).toBe(true)
+      for (const parameter of signature.parameters) {
+        expect(Object.isFrozen(parameter)).toBe(true)
+      }
+    }
+    expect(zsl.signatureHelp('${JOIN(', 7)?.signature).toBe(
+      zslFunctionSignatures[6],
+    )
   })
 })

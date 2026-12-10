@@ -280,16 +280,20 @@
 
 .zsl-editor--monaco .monaco-resizable-hover {
   /* biome-ignore lint/complexity/noImportantStyles: Monaco가 hover 루트에 z-index를 인라인으로 지정한다. */
-  z-index: calc(var(--ifm-z-index-fixed) + 1) !important;
+  z-index: calc(var(--ifm-z-index-fixed) + 4) !important;
 }
 
-/* 제안 위젯과 상세 창은 고정 내비게이션 위에 그린다. 상세 창은 위젯보다 한 단계 위다. */
-.zsl-editor--monaco .monaco-editor .suggest-widget {
+/* 편집기 위젯은 고정 내비게이션 위에 그린다. 겹치면 Monaco 기본 순서대로 시그니처 위젯, 제안 위젯, 제안 상세 창, hover 순으로 위에 그린다. */
+.zsl-editor--monaco .monaco-editor .parameter-hints-widget {
   z-index: calc(var(--ifm-z-index-fixed) + 1);
 }
 
-.zsl-editor--monaco .monaco-editor .suggest-details-container {
+.zsl-editor--monaco .monaco-editor .suggest-widget {
   z-index: calc(var(--ifm-z-index-fixed) + 2);
+}
+
+.zsl-editor--monaco .monaco-editor .suggest-details-container {
+  z-index: calc(var(--ifm-z-index-fixed) + 3);
 }
 
 .zsl-editor--monaco .margin::after {

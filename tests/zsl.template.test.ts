@@ -277,6 +277,7 @@ describe('ZSL compile input and length limits', () => {
       diagnose: (source) => zsl.diagnose(source),
       complete: (source, offset, options) =>
         zsl.complete(source, offset, options),
+      signatureHelp: (source, offset) => zsl.signatureHelp(source, offset),
     }
 
     expect(compiler.compile('${42}').evaluate()).toBe('42')
