@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ZSL, ZslInvalidSourceTypeError } from '../src/zsl/index.js'
+import {
+  ZSL,
+  ZslInvalidSourceTypeError,
+  type ZslSchema,
+} from '../src/zsl/index.js'
 
 const zsl = new ZSL()
 
@@ -104,5 +108,139 @@ describe('ZSL.diagnose', () => {
     expect(() => Reflect.apply(zsl.diagnose, zsl, [null])).toThrow(
       ZslInvalidSourceTypeError,
     )
+  })
+})
+
+describe('ZSL.checkPaths', () => {
+  const schema: ZslSchema = [
+    { name: 'event', fields: [{ name: 'severity' }, { name: 'tags' }] },
+  ]
+  const unknownKey = (key: string, start: number, end: number) =>
+    diagnostic(
+      'UNKNOWN_PATH_KEY',
+      `스키마에 없는 키 '${key}'입니다.`,
+      start,
+      end,
+    )
+  const depth = 20_000
+
+  it.each<{
+    name: string
+    source: unknown
+    schema?: unknown
+    maxInputLength?: number
+    expected: ReturnType<typeof diagnostic>[] | (new () => Error)
+  }>([
+    {
+      name: 'a misspelled key',
+      source: '${event::sevrity}',
+      expected: [unknownKey('sevrity', 9, 16)],
+    },
+    {
+      name: 'a misspelled top-level key',
+      source: '${evnt::severity}',
+      expected: [unknownKey('evnt', 2, 6)],
+    },
+    { name: 'a known key', source: '${event::severity}', expected: [] },
+    {
+      name: 'a key below a field without fields',
+      source: '${event::severity::x}',
+      expected: [],
+    },
+    {
+      name: 'an empty schema',
+      source: '${event::severity}',
+      schema: [],
+      expected: [unknownKey('event', 2, 7)],
+    },
+    {
+      name: 'no schema',
+      source: '${event::sevrity}',
+      schema: undefined,
+      expected: [],
+    },
+    {
+      name: 'a key that differs in case',
+      source: '${event::Severity}',
+      expected: [unknownKey('Severity', 9, 17)],
+    },
+    {
+      name: 'an NFD segment for an NFC key',
+      source: `\${event::'${'가'.normalize('NFD')}'}`,
+      schema: [{ name: 'event', fields: [{ name: '가'.normalize('NFC') }] }],
+      expected: [],
+    },
+    {
+      name: 'a missing key inside EXIST',
+      source: '${EXIST(event::asignee)}',
+      expected: [unknownKey('asignee', 15, 22)],
+    },
+    {
+      name: 'a missing key on the left of ??',
+      source: "${event::asignee ?? 'x'}",
+      expected: [unknownKey('asignee', 9, 16)],
+    },
+    {
+      name: 'a missing key inside JOIN',
+      source: "${JOIN(event::tagz, ',')}",
+      expected: [unknownKey('tagz', 14, 18)],
+    },
+    {
+      name: 'two missing keys in source order',
+      source: '${event::sevrity + event::cont}',
+      expected: [unknownKey('sevrity', 9, 16), unknownKey('cont', 26, 30)],
+    },
+    {
+      name: 'a missing key inside a computed segment',
+      source: '${event::(event::feild)::x}',
+      expected: [unknownKey('feild', 17, 22)],
+    },
+    {
+      name: 'a segment with a check error before a valid one',
+      source: '${NUM(event::typo, 0)} ${event::sevrity}',
+      expected: [unknownKey('sevrity', 32, 39)],
+    },
+    {
+      name: 'a missing key 20,000 calls deep',
+      source: `\${${'FORMAT_NUM('.repeat(depth)}event::sevrity${", '0')".repeat(depth)}}`,
+      maxInputLength: 400_000,
+      expected: [
+        unknownKey(
+          'sevrity',
+          2 + 'FORMAT_NUM('.length * depth + 'event::'.length,
+          2 + 'FORMAT_NUM('.length * depth + 'event::sevrity'.length,
+        ),
+      ],
+    },
+    {
+      name: 'a source over the length limit',
+      source: '${event::sevrity}',
+      maxInputLength: 5,
+      expected: [],
+    },
+    {
+      name: 'a non-string source',
+      source: null,
+      expected: ZslInvalidSourceTypeError,
+    },
+    {
+      name: 'a malformed schema',
+      source: '${event::severity}',
+      schema: [{ name: 'event', fields: [{ name: 42 }] }],
+      expected: TypeError,
+    },
+  ])('checks $name', ({ source, maxInputLength, expected, ...row }) => {
+    const { checkPaths } = new ZSL({ maxInputLength })
+    const check = () =>
+      Reflect.apply(checkPaths, undefined, [
+        source,
+        'schema' in row ? row.schema : schema,
+      ])
+
+    if (typeof expected === 'function') {
+      expect(check).toThrow(expected)
+    } else {
+      expect(check()).toEqual(expected)
+    }
   })
 })

@@ -6,12 +6,14 @@ import {
 import { completeTemplate } from '../completion/complete.js'
 import { findSignatureHelp } from '../completion/path-position.js'
 import { Expression } from '../expression/index.js'
+import { checkTemplatePaths } from '../schema/check-paths.js'
 import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
 import type {
   ZslCompleteOptions,
   ZslCompletion,
   ZslOptions,
+  ZslSchema,
   ZslSignatureHelp,
   ZslToken,
 } from './types.js'
@@ -27,6 +29,7 @@ export class ZSL {
     this.compile = this.compile.bind(this)
     this.tokenize = this.tokenize.bind(this)
     this.diagnose = this.diagnose.bind(this)
+    this.checkPaths = this.checkPaths.bind(this)
     this.complete = this.complete.bind(this)
     this.signatureHelp = this.signatureHelp.bind(this)
     validateOptions(options)
@@ -76,6 +79,21 @@ export class ZSL {
       }
     }
     return diagnostics
+  }
+
+  checkPaths(
+    source: string,
+    schema: ZslSchema | undefined,
+  ): readonly ZslDiagnostic[] {
+    validateSourceType(source)
+    const maxInputLength = this.maxInputLength
+    if (
+      (maxInputLength !== undefined && source.length > maxInputLength) ||
+      schema === undefined
+    ) {
+      return []
+    }
+    return checkTemplatePaths(source, schema)
   }
 
   complete(
