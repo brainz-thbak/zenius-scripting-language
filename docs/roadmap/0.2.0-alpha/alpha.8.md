@@ -12,8 +12,10 @@
 ## 구현 범위
 
 - alpha.7 의 호출 가능한 이름 표에 인자 이름과 설명을 더하고 공개한다. 함수 문서의 인자 이름을 쓴다. [`FORMAT_NUM`](../../functions/format-num.md) · [함수](../../functions.md) · [경로 연산자](../../path.md#목록-연산)
+- 시그니처 도움말은 `complete()` 와 다른 `ZSL` 인스턴스 메서드로 두고, alpha.7 완성과 내부 커서 위치 판정을 함께 쓴다. [ADR 0036](../../adr/0036-schema-path-completion.md#엔진-api)
 - 커서가 몇 번째 인자에 있는지는 alpha.1 의 토큰 목록에서 괄호 깊이와 쉼표로 판단한다.
 - `registerZslLanguage` 가 시그니처 제공자를 등록한다.
+- 플레이그라운드는 시그니처 위젯 기능 `parameterHints` 를 가져온다. [ADR 0033](../../adr/0033-playground-monaco-integration.md#진입점과-의존성)
 
 ## 확인 기준
 
