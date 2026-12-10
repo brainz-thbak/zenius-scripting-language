@@ -19,7 +19,7 @@ contextKey::propertyName::...
 
 식별자는 ASCII 영문자와 `_`로 시작하고 영문자, 숫자, `_`로 이어진다. 공백, 기호, 비ASCII 문자가 든 키와 배열 인덱스는 문자열 리터럴로 쓴다. `'이벤트'::'심각도'`, `event::entries::'0'::count` 숫자 리터럴은 구간이 될 수 없다.
 
-경로는 피연산자이므로 모든 연산자보다 먼저 묶인다. `-event::delta`는 `-(event::delta)`다. 조건 연산자와 함께 쓸 수 있다. `ok ? event::a : 0`
+경로는 피연산자이므로 모든 연산자보다 먼저 묶인다. `-event::delta`는 `-(event::delta)`다. 조건 연산자와 함께 쓸 수 있다. `event::ok ? event::a : 0`
 
 ### 반환값
 
