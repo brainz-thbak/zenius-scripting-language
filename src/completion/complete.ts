@@ -1,6 +1,6 @@
 import { callableNames } from '../callable-names.js'
-import { findUniqueNfcKey } from '../context/lookup.js'
 import type { StringQuote } from '../lexer/quoted-string.js'
+import { type FieldList, readFieldList } from '../schema/field-list.js'
 import type {
   ZslCompleteOptions,
   ZslCompletion,
@@ -25,14 +25,14 @@ export function completeTemplate(
   if (position.kind === 'path' || position.allowKeys) {
     const schema: unknown = options?.schema
     if (schema !== undefined) {
-      const fields =
+      const list =
         position.kind === 'path'
-          ? findChildFields(schema, position.keys)
-          : readFields(schema)
+          ? findChildList(schema, position.keys)
+          : readFieldList(schema)
       const quote = position.kind === 'path' ? position.quote : undefined
       const suffix =
         position.kind === 'operand' && position.appendSeparator ? '::' : ''
-      for (const key of fields?.keys() ?? []) {
+      for (const key of list?.fields.keys() ?? []) {
         if (matchesPrefix(key, foldedPrefix)) {
           const text = formatKey(key, quote)
           if (text !== undefined) {
@@ -67,51 +67,20 @@ function matchesPrefix(key: string, foldedPrefix: string): boolean {
   return false
 }
 
-type FieldsByName = ReadonlyMap<string, readonly unknown[] | undefined>
-
-function isFieldList(value: unknown): value is readonly unknown[] {
-  return Array.isArray(value)
-}
-
-function readFields(list: unknown): FieldsByName {
-  if (!isFieldList(list)) {
-    throw new TypeError('스키마의 필드 목록은 배열이어야 합니다.')
-  }
-  const fields = new Map<string, readonly unknown[] | undefined>()
-  for (const field of list) {
-    if (field === null || typeof field !== 'object') {
-      throw new TypeError('스키마 필드의 name은 문자열이어야 합니다.')
-    }
-    const name = 'name' in field ? field.name : undefined
-    if (typeof name !== 'string') {
-      throw new TypeError('스키마 필드의 name은 문자열이어야 합니다.')
-    }
-    if (fields.has(name)) {
-      continue
-    }
-    const children = 'fields' in field ? field.fields : undefined
-    if (children !== undefined && !isFieldList(children)) {
-      throw new TypeError('스키마 필드의 fields는 배열이어야 합니다.')
-    }
-    fields.set(name, children)
-  }
-  return fields
-}
-
-function findChildFields(
+function findChildList(
   schema: unknown,
   keys: readonly string[],
-): FieldsByName | undefined {
-  let fields = readFields(schema)
+): FieldList | undefined {
+  let list = readFieldList(schema)
   for (const key of keys) {
-    const name = fields.has(key) ? key : findUniqueNfcKey(fields.keys(), key)
-    const children = name === undefined ? undefined : fields.get(name)
+    const name = list.findName(key)
+    const children = name === undefined ? undefined : list.fields.get(name)
     if (children === undefined) {
       return undefined
     }
-    fields = readFields(children)
+    list = readFieldList(children)
   }
-  return fields
+  return list
 }
 
 const keyEscapes = new Map([
