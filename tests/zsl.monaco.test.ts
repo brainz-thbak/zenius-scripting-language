@@ -603,6 +603,108 @@ describe('attachZsl', () => {
       }),
     ])
   })
+
+  const pathSchema: ZslSchema = [
+    { name: 'event', fields: [{ name: 'severity' }] },
+  ]
+
+  it('marks unknown schema paths as warnings beside errors', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${event::sevrity} ${1 +}')
+    attachZsl(monaco, mockEditor(model), {
+      getSchema: () => pathSchema,
+      checkPaths: true,
+    })
+
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      expect.objectContaining({ code: 'MISSING_OPERAND', severity: 8 }),
+      expect.objectContaining({
+        code: 'UNKNOWN_PATH_KEY',
+        severity: 4,
+        startColumn: 10,
+        endColumn: 17,
+      }),
+    ])
+  })
+
+  it('updates warnings on refresh until the connection is disposed', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${event::sevrity}')
+    let schema = pathSchema
+    const handle = attachZsl(monaco, mockEditor(model), {
+      getSchema: () => schema,
+      checkPaths: true,
+    })
+    setModelMarkers.mockClear()
+
+    schema = [{ name: 'event', fields: [{ name: 'sevrity' }] }]
+    handle.refresh()
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [])
+
+    handle.dispose()
+    setModelMarkers.mockClear()
+    schema = pathSchema
+    handle.refresh()
+    expect(setModelMarkers).not.toHaveBeenCalled()
+  })
+
+  it('keeps markers for the source changed by getSchema during refresh', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${event::sevrity} ${1 +}')
+    const editor = mockEditor(model)
+    const getSchema = vi.fn(() => pathSchema)
+    const handle = attachZsl(monaco, editor, { getSchema, checkPaths: true })
+    getSchema.mockImplementationOnce(() => {
+      model.setValue('${event::severity}')
+      editor.fireContentChange()
+      return pathSchema
+    })
+
+    handle.refresh()
+
+    expect(setModelMarkers).toHaveBeenLastCalledWith(model, 'zsl', [])
+  })
+
+  it('keeps markers for the model set by getSchema during refresh', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${event::sevrity} ${1 +}')
+    const other = mockModel('${event::missing}')
+    const editor = mockEditor(model)
+    const getSchema = vi.fn(() => pathSchema)
+    const handle = attachZsl(monaco, editor, { getSchema, checkPaths: true })
+    getSchema.mockImplementationOnce(() => {
+      editor.setModel(other)
+      vi.spyOn(model, 'getPositionAt').mockImplementation(() => {
+        throw new Error('Model is disposed!')
+      })
+      return pathSchema
+    })
+
+    expect(handle.refresh).not.toThrow()
+    expect(setModelMarkers).toHaveBeenLastCalledWith(other, 'zsl', [
+      expect.objectContaining({ code: 'UNKNOWN_PATH_KEY', severity: 4 }),
+    ])
+  })
+
+  it('keeps only error markers when getSchema throws after attaching', () => {
+    const { monaco, setModelMarkers } = mockMonaco()
+    const model = mockModel('${event::sevrity} ${1 +}')
+    const editor = mockEditor(model)
+    const error = new Error('Schema failed')
+    const getSchema = vi.fn(() => pathSchema)
+    attachZsl(monaco, editor, { getSchema, checkPaths: true })
+    setModelMarkers.mockClear()
+    getSchema.mockImplementation(() => {
+      throw error
+    })
+
+    expect(editor.fireContentChange).toThrow(
+      expect.toSatisfy((thrown: unknown) => thrown === error),
+    )
+    expect(setModelMarkers).toHaveBeenCalledExactlyOnceWith(model, 'zsl', [
+      expect.objectContaining({ code: 'MISSING_OPERAND', severity: 8 }),
+    ])
+  })
 })
 
 describe('completion provider', () => {
