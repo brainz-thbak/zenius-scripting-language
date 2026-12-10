@@ -105,7 +105,12 @@ export const samples: readonly [Sample, ...Sample[]] = [
         "태그: ${EXIST(alert::tags) ? JOIN(alert::tags, ' / ') : '없음'}",
       ].join('\n'),
       context: JSON.stringify(
-        { alert: { ips: ['192.0.2.1', '192.0.2.2', '198.51.100.7'] } },
+        {
+          alert: {
+            ips: ['192.0.2.1', '192.0.2.2', '198.51.100.7'],
+            tags: ['외부', '반복'],
+          },
+        },
         null,
         2,
       ),

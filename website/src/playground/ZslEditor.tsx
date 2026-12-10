@@ -17,7 +17,7 @@ export interface ZslEditorHandle {
 
 interface ZslEditorProps {
   value: string
-  schema: ZslSchema
+  schema: ZslSchema | undefined
   onChange: (value: string) => void
 }
 

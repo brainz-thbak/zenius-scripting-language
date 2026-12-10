@@ -104,10 +104,23 @@ monaco.editor.defineTheme('zsl-dark', {
 
 registerZslLanguage(monaco)
 
+function closeMarkerWidget(editor: monaco.editor.IStandaloneCodeEditor): void {
+  const markerController = editor.getContribution(
+    'editor.contrib.markerController',
+  )
+  if (
+    markerController &&
+    'close' in markerController &&
+    typeof markerController.close === 'function'
+  ) {
+    markerController.close(false)
+  }
+}
+
 interface ZslMonacoEditorProps {
   ref: Ref<ZslEditorHandle>
   value: string
-  schema: ZslSchema
+  schema: ZslSchema | undefined
   onChange: (value: string) => void
   colorMode: ColorMode
 }
@@ -121,6 +134,7 @@ export default function ZslMonacoEditor({
 }: ZslMonacoEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor>(null)
+  const attachmentRef = useRef<ReturnType<typeof attachZsl>>(null)
   const isSyncing = useRef(false)
   const theme = colorMode === 'dark' ? 'zsl-dark' : 'zsl-light'
   const latest = useRef({ value, schema, onChange })
@@ -222,12 +236,14 @@ export default function ZslMonacoEditor({
     try {
       handle = attachZsl(monaco, editor, {
         getSchema: () => latest.current.schema,
+        checkPaths: true,
       })
     } catch (error) {
       editorRef.current = null
       editor.dispose()
       throw error
     }
+    attachmentRef.current = handle
     const changes = editor.onDidChangeModelContent(() => {
       if (!isSyncing.current) latest.current.onChange(editor.getValue())
     })
@@ -235,6 +251,7 @@ export default function ZslMonacoEditor({
     void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
 
     return () => {
+      attachmentRef.current = null
       handle.dispose()
       changes.dispose()
       editorRef.current = null
@@ -250,16 +267,7 @@ export default function ZslMonacoEditor({
 
     isSyncing.current = true
     try {
-      const markerController = editor.getContribution(
-        'editor.contrib.markerController',
-      )
-      if (
-        markerController &&
-        'close' in markerController &&
-        typeof markerController.close === 'function'
-      ) {
-        markerController.close(false)
-      }
+      closeMarkerWidget(editor)
       model.setValue(value)
       // 한 줄 값을 넣으면 모델 줄바꿈이 OS 기본값(Windows 는 CRLF)으로 돌아간다.
       model.setEOL(monaco.editor.EndOfLineSequence.LF)
@@ -267,6 +275,16 @@ export default function ZslMonacoEditor({
       isSyncing.current = false
     }
   }, [value])
+
+  // schema 는 latest 를 갱신하는 effect 가 먼저 반영하므로 refresh() 는 새 스키마를 읽는다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 스키마가 바뀌면 편집 없이 다시 진단한다.
+  useLayoutEffect(() => {
+    const editor = editorRef.current
+    const attachment = attachmentRef.current
+    if (!editor || !attachment) return
+    closeMarkerWidget(editor)
+    attachment.refresh()
+  }, [schema])
 
   useLayoutEffect(() => {
     const forcedColors = window.matchMedia('(forced-colors: active)')
