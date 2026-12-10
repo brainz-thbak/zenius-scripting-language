@@ -1,6 +1,6 @@
 {
   "name": "@rnd2/zsl",
-  "version": "0.2.0-alpha.8",
+  "version": "0.2.0-alpha.9",
   "description": "A secure, restricted expression language for Zenius products.",
   "type": "module",
   "main": "./dist/index.cjs",

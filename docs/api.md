@@ -127,6 +127,8 @@ const diagnostics = attachZsl(monaco, editor, {
 
 `attachZsl(monaco, editor)`는 현재 모델과 편집 중인 원문을 진단해 밑줄과 메시지를 표시한다. `diagnostics.dispose()`를 호출하거나 에디터를 해제하면 연결의 구독과 마커가 정리된다. 사용자 지정 `ZSL` 인스턴스를 쓰는 경우 두 함수에 같은 `{ zsl }` 옵션을 넘겨 하이라이트·완성과 진단에 같은 입력 한도를 적용할 수 있다. [Monaco 연동 레퍼런스](api-reference/monaco.md#attachzsl)
 
+`attachZsl()`에 `getSchema`와 `checkPaths: true`를 넘기면 스키마에 없는 경로에 경고 마커를 함께 표시한다. 스키마를 바꾼 뒤에는 반환값의 `refresh()`를 불러 편집 없이 마커를 갱신한다. [Monaco 연동 레퍼런스](api-reference/monaco.md#경로-경고)
+
 `registerZslLanguage()`가 등록한 제공자는 [`complete()`](#완성)로 피연산자 자리의 함수 이름과 경로 키를 완성한다. 키 후보를 사용하려면 `attachZsl()`에 `getSchema`를 넘긴다. 모델 원문이 입력 한도를 넘거나, `:`가 트리거한 요청인데 커서 바로 앞 두 글자가 `::`가 아니면 `getSchema()`를 부르지 않고 빈 결과를 돌려준다. 그 밖의 요청마다 모델의 `getSchema()`를 호출한다. `::`로 끝나는 후보를 선택하면 하위 키 완성을 다시 요청한다. 하위 키가 없으면 ZSL 후보는 없다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 경량 진입점 `monaco-editor/editor`를 쓰면 제안 위젯을 켜는 `suggestController.js`를 먼저 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#완성-제공자)
 
 같은 등록의 시그니처 제공자는 [`signatureHelp()`](#시그니처-도움말)로 커서를 감싼 호출의 인자 목록과 현재 인자를 보여 준다. `(`나 `,`를 입력하면 Monaco가 도움말을 요청하고, 표시할 결과가 있으면 위젯을 연다. `)`를 입력하면 위젯이 열려 있거나 도움말 요청이 처리 중일 때만 다시 요청한다. 마우스로 인자 안을 클릭할 때는 열지 않으므로 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>로 연다. 모델 원문이 입력 한도를 넘으면 원문을 읽지 않는다. 경량 진입점을 쓰면 `monaco-editor/features/parameterHints/register`를 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#시그니처-제공자)
@@ -167,6 +169,27 @@ zsl.diagnose('${a} ${1 +} ${2 *}').map(({ code, span }) => [code, span])
 //   ['MISSING_OPERAND', { start: 10, end: 10 }],
 //   ['MISSING_OPERAND', { start: 17, end: 17 }],
 // ]
+```
+
+### 경로 검사
+
+`checkPaths(source, schema)`는 스키마에 없는 키를 가리키는 경로를 진단 배열(`readonly ZslDiagnostic[]`)로 돌려준다. `diagnose()`는 경로를 검사하지 않는다. [경로 검사 레퍼런스](api-reference/check-paths.md)
+
+- 진단의 `code`는 `UNKNOWN_PATH_KEY`, `span`은 처음 없는 키 구간의 원문 범위다. 진단은 원문 순서다.
+- 넘기는 스키마의 목록은 그 위치의 키 전부여야 한다. `fields`를 생략한 키 아래는 모름이며 보고하지 않는다.
+- 키는 평가와 같이 찾는다. `EXIST`와 `??`를 포함한 모든 정적 경로를 검사한다. 계산 구간 뒤의 키는 검사하지 않고, 파싱·검사 오류가 있는 `${}` 구간은 건너뛴다.
+- 원문 길이가 `maxInputLength`를 넘거나 `schema`가 `undefined`면 빈 배열이다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`을, 읽은 스키마 노드의 모양이 맞지 않으면 `TypeError`를 던진다.
+
+```ts
+import { ZSL } from '@rnd2/zsl'
+
+const zsl = new ZSL()
+const schema = [{ name: 'event', fields: [{ name: 'severity' }] }]
+
+zsl
+  .checkPaths('${event::sevrity}', schema)
+  .map(({ code, span }) => [code, span])
+// [['UNKNOWN_PATH_KEY', { start: 9, end: 16 }]]
 ```
 
 ## 완성

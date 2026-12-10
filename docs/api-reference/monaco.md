@@ -1,6 +1,6 @@
 # Monaco Editor 연동
 
-ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰·완성·시그니처 제공자를 등록하고, 에디터에 진단 마커와 스키마를 연결한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
+ESM 진입점 `@rnd2/zsl/monaco`는 Monaco Editor에 ZSL 언어와 토큰·완성·시그니처 제공자를 등록하고, 에디터에 진단 마커와 스키마를 연결한다. 스키마에 없는 경로는 켠 연결에서만 경고로 표시한다. Monaco Editor 0.57.0 이상 1.0.0 미만을 사용한다. `monaco-editor`는 패키지의 선택적 피어 의존성이다.
 
 ## `registerZslLanguage()`
 
@@ -57,34 +57,58 @@ attachZsl<Model extends ZslMarkerModel>(
   monaco: ZslMarkerMonaco<Model>,
   editor: ZslMarkerEditor<Model>,
   options?: AttachZslOptions,
-): IDisposable
+): IDisposable & { refresh(): void }
 ```
 
-| 공개 타입                | 필요한 멤버 또는 값                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `ZslMarkerMonaco<Model>` | `editor.setModelMarkers`                                                                                |
-| `ZslMarkerEditor<Model>` | `getModel`, `onDidChangeModelContent`, `onDidChangeModel`, `onDidDispose`                               |
-| `ZslMarkerModel`         | `uri`, `getValue`, `getValueLength`, `getPositionAt`, `validateRange`                                   |
-| `AttachZslOptions`       | `{ readonly zsl?: ZSL \| undefined; readonly getSchema?: (() => ZslSchema \| undefined) \| undefined }` |
+| 공개 타입                | 필요한 멤버 또는 값                                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ZslMarkerMonaco<Model>` | `editor.setModelMarkers`                                                                                                                            |
+| `ZslMarkerEditor<Model>` | `getModel`, `onDidChangeModelContent`, `onDidChangeModel`, `onDidDispose`                                                                           |
+| `ZslMarkerModel`         | `uri`, `getValue`, `getValueLength`, `getPositionAt`, `validateRange`                                                                               |
+| `AttachZslOptions`       | `{ readonly zsl?: ZSL \| undefined; readonly getSchema?: (() => ZslSchema \| undefined) \| undefined; readonly checkPaths?: boolean \| undefined }` |
 
 `getModel()`은 `Model` 또는 `null`을 반환한다. `editor.setModelMarkers()`는 그 `Model`을 받을 수 있어야 한다. `ZslMarkerMonaco`와 `ZslMarkerEditor`의 기본 타입 인자는 `ZslMarkerModel`이다. Monaco 네임스페이스와 실제 에디터를 전달하면 `Model`은 `ITextModel`로 추론된다.
 
 연결은 모델의 언어를 확인하지 않고 모델 원문을 ZSL로 진단한다. `options.zsl`을 생략하면 기본 `ZSL` 인스턴스를 생성한다. 하이라이트와 진단에 같은 입력 한도를 적용하려면 `registerZslLanguage()`와 `attachZsl()`에 같은 `ZSL` 인스턴스를 넘긴다.
 
-연결 직후와 모델 내용이 바뀔 때마다 동기로 진단한다. 모델 길이가 입력 한도 안이면 `ZSL.diagnose()`를 실행한다. Monaco는 모델 URI와 owner로 마커를 저장한다. 연결은 `uri.toString()`으로 URI를 식별하고 `'zsl'`을 owner로 사용한다. 진단의 `code`와 `message`는 `MarkerSeverity.Error`(`8`)로 표시한다. 진단 범위의 시작과 끝을 `getPositionAt()`으로 바꾼 다음 `validateRange()`로 확정한다. 빈 범위도 그대로 전달한다.
+연결 직후, 모델 내용이나 모델이 바뀔 때, 반환값의 `refresh()`를 부를 때 동기로 진단한다. 모델 길이가 입력 한도 안이면 `ZSL.diagnose()`를 실행한다. Monaco는 모델 URI와 owner로 마커를 저장한다. 연결은 `uri.toString()`으로 URI를 식별하고 `'zsl'`을 owner로 사용한다. 진단의 `code`와 `message`는 `MarkerSeverity.Error`(`8`)로 표시한다. 진단 범위의 시작과 끝을 `getPositionAt()`으로 바꾼 다음 `validateRange()`로 확정한다. 빈 범위도 그대로 전달한다.
 
 모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽거나 `ZSL.diagnose()`를 실행하지 않고 `INPUT_LENGTH_LIMIT_EXCEEDED` 마커 하나를 만든다. 메시지는 `ZSL.diagnose()`와 같고, 진단 범위는 입력 한도부터 모델 끝까지이고, 마커 좌표는 다른 진단과 같이 `validateRange()`가 보정한 결과를 따른다. [ZSL.diagnose()](diagnose.md)
 
 - 모델 없이 연결하면 이벤트만 구독한다. 모델이 바뀌면 이전 모델의 자기 마커를 비우고 새 모델이 있을 때 즉시 진단한다.
-- 반환된 `IDisposable`의 `dispose()`는 구독을 끊고 기억한 모델의 자기 마커를 지운다. 에디터를 해제해도 연결이 자동으로 해제된다. 이미 해제된 핸들을 다시 호출해도 아무 동작도 하지 않는다.
+- 반환값의 `refresh()`는 편집 없이 현재 모델을 다시 진단해 마커를 갱신한다. 해제되었거나 교체된 연결의 `refresh()`는 아무 동작도 하지 않는다.
+- 반환값의 `dispose()`는 구독을 끊고 기억한 모델의 자기 마커를 지운다. 에디터를 해제해도 연결이 자동으로 해제된다. 이미 해제된 핸들을 다시 호출해도 아무 동작도 하지 않는다.
 - 같은 에디터에 `attachZsl()`을 다시 호출하면 이전 연결을 해제하고 교체한다. 교체된 핸들의 `dispose()`는 아무 동작도 하지 않는다.
 - 한 모델에는 동시에 한 연결만 둔다. 각 `monaco.editor` 객체에서 모델 URI마다 마지막으로 마커를 쓴 연결만 그 마커를 지울 수 있다. 모델을 다른 에디터로 옮기거나 같은 URI로 다시 열 때 이전 연결을 해제해도 새 연결의 마커가 남는다.
+- `getSchema()`와 `options.zsl`의 메서드는 진단 중에 에디터, 모델, 연결을 바꾸지 않아야 한다.
 
-`getValue()`나 `diagnose()`에서 예외가 발생하면 연결은 그 모델의 자기 마커를 비운다. 내용 변경이나 모델 교체 중이면 리스너가 같은 예외를 동기로 던진다. Monaco는 리스너 예외를 격리해 `onUnexpectedError`에 넘기고, 취소 예외를 제외한 나머지를 오류 처리기에 보고한다. 연결 직후 원문을 읽거나 진단하는 중에 예외가 나면 구독을 해제하고 호출자에게 같은 예외를 던진다.
+`getValue()`나 `diagnose()`에서 예외가 발생하면 연결은 그 모델의 자기 마커를 비운다. 내용 변경이나 모델 교체 중이면 리스너가 같은 예외를 동기로 던지고, `refresh()` 중이면 `refresh()`가 던진다. Monaco는 리스너 예외를 격리해 `onUnexpectedError`에 넘기고, 취소 예외를 제외한 나머지를 오류 처리기에 보고한다. 연결 직후 원문을 읽거나 진단하는 중에 예외가 나면 구독을 해제하고 마커를 정리한 뒤 호출자에게 같은 예외를 던진다.
+
+### 경로 경고
+
+`checkPaths: true`로 연결하면 `diagnose()`의 Error 마커와 함께 [`ZSL.checkPaths()`](check-paths.md)의 진단을 `MarkerSeverity.Warning`(`4`) 마커로 표시한다. 두 마커는 같은 `'zsl'` owner를 쓴다. 기본은 꺼져 있다. 켜는 쪽은 `getSchema()`가 돌려주는 목록이 키 전부라고 선언하는 것이다.
+
+- 진단할 때마다 `getSchema()`를 부르고 그 결과를 `checkPaths()`에 넘긴다. `getSchema`가 없거나 `undefined`를 돌려주면 경고가 없다.
+- 스키마가 바뀌면 `refresh()`를 부른다. 부르지 않으면 다음 진단까지 이전 경고가 남는다.
+- 모델 길이가 `zsl.maxInputLength`를 넘으면 `getSchema()`와 `checkPaths()`를 부르지 않는다.
+- 연결 직후에 `getSchema()`나 `checkPaths()`가 예외를 던지면 구독을 해제하고 호출자에게 같은 예외를 던진다.
+- 연결한 뒤의 내용 변경, 모델 변경, `refresh()`에서 `getSchema()`나 `checkPaths()`가 예외를 던지면 Error 마커를 넣고 Warning 마커를 뺀 뒤 같은 예외를 던진다.
+
+```ts
+let schema: ZslSchema = [{ name: 'event', fields: [{ name: 'severity' }] }]
+
+const connection = attachZsl(monaco, editor, {
+  getSchema: () => schema,
+  checkPaths: true,
+})
+
+schema = [{ name: 'event', fields: [{ name: 'level' }] }]
+connection.refresh()
+```
 
 ### 에디터별 스키마
 
-`options.getSchema`는 완성 제공자가 이 연결의 모델에서 경로 키 후보를 찾을 `ZslSchema`를 돌려준다. 제공자는 입력 한도와 트리거 문자 검사를 통과한 요청마다 `getSchema()`를 호출하므로 스키마가 바뀌어도 다시 연결하지 않는다. 키를 제안할 수 있는 자리에서 스키마의 내용을 검사한다. [스키마 레퍼런스](schema.md)
+`options.getSchema`는 이 연결의 모델에서 쓸 `ZslSchema`를 돌려준다. 완성 제공자는 경로 키 후보를 찾을 때, `checkPaths`를 켠 연결은 진단할 때 이 스키마를 쓴다. 완성 제공자는 입력 한도와 트리거 문자 검사를 통과한 요청마다 `getSchema()`를 호출하므로 스키마가 바뀌어도 다시 연결하지 않는다. 키를 제안할 수 있는 자리에서 스키마의 내용을 검사한다. [스키마 레퍼런스](schema.md)
 
 - 연결은 모델 객체마다 마지막으로 그 모델을 맡은 연결과 그 연결의 `getSchema`를 기억한다. 연결 직후와 모델 교체 때 새 모델을 맡는다. `getSchema` 없이 연결해도 모델을 맡으므로 그 모델에서는 스키마 없이 완성한다.
 - 모델 교체, `dispose()`, 에디터 해제, 연결 직후 예외로 정리할 때는 자기가 맡은 모델의 항목만 지운다. 같은 모델을 나중에 맡은 다른 연결의 스키마는 남는다.

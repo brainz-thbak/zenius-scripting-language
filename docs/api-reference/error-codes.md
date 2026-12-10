@@ -6,7 +6,7 @@ toc_max_heading_level: 2
 
 # 오류 클래스와 코드
 
-패키지에서 가져올 수 있는 오류 클래스와 그 클래스가 제공하는 `code`를 정리한다. 아래 호출 예제에서 `zsl`은 `new ZSL()`로 만든 인스턴스다. [공통 오류 속성](zsl-error.md)
+패키지에서 가져올 수 있는 오류 클래스와 그 클래스가 제공하는 `code`, 오류 클래스가 없는 진단 `code`를 정리한다. 아래 호출 예제에서 `zsl`은 `new ZSL()`로 만든 인스턴스다. [공통 오류 속성](zsl-error.md)
 
 ## 문법 오류
 
@@ -368,7 +368,7 @@ zsl.compile('${true && 1}').evaluate()
 
 ### ZslInvalidSourceTypeError
 
-`INVALID_SOURCE_TYPE`. `compile()`, `tokenize()`, `diagnose()`, `complete()`, `signatureHelp()`에 전달한 `source`가 문자열이 아니다.
+`INVALID_SOURCE_TYPE`. `compile()`, `tokenize()`, `diagnose()`, `checkPaths()`, `complete()`, `signatureHelp()`에 전달한 `source`가 문자열이 아니다.
 
 ```ts
 Reflect.apply(zsl.compile, zsl, [null])
@@ -376,7 +376,7 @@ Reflect.apply(zsl.compile, zsl, [null])
 
 ### ZslInputLengthLimitExceededError
 
-`INPUT_LENGTH_LIMIT_EXCEEDED`. `compile()`이나 `tokenize()`에 전달한 템플릿 원문의 길이가 `maxInputLength`를 초과했다. `diagnose()`는 이 오류를 던지지 않고 진단으로 돌려준다.
+`INPUT_LENGTH_LIMIT_EXCEEDED`. `compile()`이나 `tokenize()`에 전달한 템플릿 원문의 길이가 `maxInputLength`를 초과했다. `diagnose()`는 이 오류를 던지지 않고 진단으로 돌려준다. `checkPaths()`는 빈 배열을 돌려준다.
 
 ```ts
 new ZSL({ maxInputLength: 1 }).compile('ab')
@@ -391,7 +391,21 @@ new ZSL({ maxOutputLength: 2 }).compile('abc').evaluate()
 new ZSL({ maxOutputLength: 5 }).compile("${'abc' + 'def'}").evaluate()
 ```
 
-[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`ZSL.tokenize()`](tokenize.md) · [`ZSL.diagnose()`](diagnose.md) · [`ZSL.complete()`](complete.md) · [`ZSL.signatureHelp()`](signature-help.md) · [`Expression.evaluate()`](evaluate.md)
+[`ZslOptions`](zsl-options.md) · [`ZSL.compile()`](compile.md) · [`ZSL.tokenize()`](tokenize.md) · [`ZSL.diagnose()`](diagnose.md) · [`ZSL.checkPaths()`](check-paths.md) · [`ZSL.complete()`](complete.md) · [`ZSL.signatureHelp()`](signature-help.md) · [`Expression.evaluate()`](evaluate.md)
+
+## 경로 진단
+
+### UNKNOWN_PATH_KEY
+
+`UNKNOWN_PATH_KEY`. 경로가 스키마에 없는 키를 가리킨다. 진단 범위는 처음 없는 키 구간이다. 대응하는 오류 클래스가 없고, 이 코드로 예외를 던지지 않는다. `checkPaths()`가 돌려주는 진단과 `attachZsl()`의 Warning 마커에 담긴다.
+
+```ts
+zsl.checkPaths('${event::sevrity}', [
+  { name: 'event', fields: [{ name: 'severity' }] },
+])
+```
+
+[`ZSL.checkPaths()`](check-paths.md) · [Monaco Editor 연동](monaco.md#경로-경고)
 
 ## AST 스냅샷 오류
 

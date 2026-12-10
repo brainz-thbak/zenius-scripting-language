@@ -36,6 +36,7 @@ interface ZslDiagnostic {
 - 원문 길이가 인스턴스의 `maxInputLength`를 넘으면 파싱하지 않고 `INPUT_LENGTH_LIMIT_EXCEEDED` 진단 하나만 돌려준다. 범위는 넘친 부분인 `[maxInputLength, source.length)`다. 원문의 다른 오류는 보고하지 않는다.
 - 한도 안의 원문에서 닫히지 않은 `${`는 `UNTERMINATED_TEMPLATE_EXPRESSION` 진단이 되고 예외를 던지지 않는다.
 - 진단에는 `ZslIssue`의 `kind`가 없다. 원인은 `code`로 판별한다.
+- 스키마에 없는 경로는 보고하지 않는다. [`checkPaths()`](check-paths.md)를 따로 부른다.
 
 | 조건                        | 오류                        |
 | --------------------------- | --------------------------- |
@@ -81,5 +82,6 @@ diagnose('😀${1')
 
 - [`ZSL`](zsl.md)
 - [`ZSL.compile()`](compile.md)
+- [`ZSL.checkPaths()`](check-paths.md)
 - [`ZslIssue`](zsl-issue.md)
 - [오류 클래스와 코드](error-codes.md)

@@ -43,6 +43,7 @@ const sidebars: SidebarsConfig = {
         'api-reference/token',
         'api-reference/monaco',
         'api-reference/diagnose',
+        'api-reference/check-paths',
         'api-reference/complete',
         'api-reference/schema',
         'api-reference/signature-help',
