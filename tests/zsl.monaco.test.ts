@@ -92,6 +92,17 @@ function mockModel(source: string) {
       lineNumber: number
       column: number
     }) => lineStarts[lineNumber - 1] + column - 1,
+    getValueInRange({
+      startLineNumber,
+      startColumn,
+      endLineNumber,
+      endColumn,
+    }: IRange) {
+      return source.slice(
+        lineStarts[startLineNumber - 1] + startColumn - 1,
+        lineStarts[endLineNumber - 1] + endColumn - 1,
+      )
+    },
     getPositionAt(rawOffset: number) {
       const offset = Math.floor(Math.min(source.length, Math.max(0, rawOffset)))
       const i = lineStarts.findLastIndex((start) => start <= offset)
@@ -570,12 +581,13 @@ describe('completion provider', () => {
     provider: languages.CompletionItemProvider | undefined,
     model: ReturnType<typeof mockModel>,
     offset: number,
+    context: languages.CompletionContext = { triggerKind: 0 },
   ): unknown {
     if (!provider) throw new Error('Expected a completion provider')
     return Reflect.apply(provider.provideCompletionItems, provider, [
       model,
       model.getPositionAt(offset),
-      { triggerKind: 0 },
+      context,
       { isCancellationRequested: false },
     ])
   }
@@ -705,6 +717,56 @@ describe('completion provider', () => {
     })
     expect(complete).toHaveBeenCalledExactlyOnceWith('a\n${event::sev}', 13, {
       schema: undefined,
+    })
+  })
+
+  it('suggests function names without attaching the editor', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco)
+    const model = mockModel('${FOR')
+
+    expect(provideCompletions(active.completion, model, 5)).toMatchObject({
+      suggestions: [
+        { kind: 1, insertText: 'FORMAT_NUM' },
+        { kind: 1, insertText: 'FORMAT_DATE' },
+      ],
+    })
+  })
+
+  it('skips schema and source reads when a single colon triggers completion', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco)
+    const model = mockModel('${event:')
+    const getValue = vi.spyOn(model, 'getValue')
+    const getSchema = vi.fn(() => [])
+    attachZsl(monaco, mockEditor(model), { getSchema })
+    getValue.mockClear()
+
+    expect(
+      provideCompletions(active.completion, model, 8, {
+        triggerKind: 1,
+        triggerCharacter: ':',
+      }),
+    ).toEqual({ suggestions: [] })
+    expect(getSchema).not.toHaveBeenCalled()
+    expect(getValue).not.toHaveBeenCalled()
+  })
+
+  it('reopens suggestions after inserting a top-level key ending in ::', () => {
+    const { monaco, active } = mockMonaco()
+    registerZslLanguage(monaco)
+    const model = mockModel('${eve')
+    attachZsl(monaco, mockEditor(model), {
+      getSchema: () => [{ name: 'event' }],
+    })
+
+    expect(provideCompletions(active.completion, model, 5)).toMatchObject({
+      suggestions: [
+        {
+          insertText: 'event::',
+          command: { id: 'editor.action.triggerSuggest' },
+        },
+      ],
     })
   })
 

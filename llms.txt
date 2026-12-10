@@ -21,7 +21,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 
 ## 시작하기
 
-- [공개 API 가이드](docs/api.md): 실행 환경, 인스턴스 길이 한도, `compile()`·`evaluate()`·`getAstSnapshot()`·`tokenize()`·`diagnose()`·`complete()` 흐름, 오류와 진단, 경로 완성
+- [공개 API 가이드](docs/api.md): 실행 환경, 인스턴스 길이 한도, `compile()`·`evaluate()`·`getAstSnapshot()`·`tokenize()`·`diagnose()`·`complete()` 흐름, 오류와 진단, 피연산자 자리의 함수 이름과 최상위 키 및 `::` 뒤 하위 키 완성
 
 ## 언어
 
@@ -69,7 +69,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 - [ZslToken](docs/api-reference/token.md): 토큰 종류 16개(`ZslTokenKind`), 원문 범위, 오류 정보, 닫힘 여부 타입
 - [Monaco Editor 연동](docs/api-reference/monaco.md): `registerZslLanguage()`, 완성 제공자, `attachZsl()` 진단 마커와 `getSchema`, 해제, semantic token 종류와 테마 규칙, `suggestController.js`와 `wordBasedSuggestions`
 - [ZSL.diagnose()](docs/api-reference/diagnose.md): 컴파일·검사 오류를 `${...}` 구간마다 첫 오류 하나씩 진단 배열로 돌려준다.
-- [ZSL.complete()](docs/api-reference/complete.md): 커서 앞 경로의 하위 키 후보와 바꿀 원문 범위를 스키마에서 찾아 돌려준다.
+- [ZSL.complete()](docs/api-reference/complete.md): 피연산자 자리의 함수 이름과 최상위 키, `::` 뒤의 하위 키를 후보로 제안한다. 바꿀 원문 범위도 돌려준다.
 - [ZslSchema](docs/api-reference/schema.md): 완성 후보를 찾는 컨텍스트 키 트리 타입
 - [ZslOptions](docs/api-reference/zsl-options.md): `maxInputLength`, `maxOutputLength` 설정
 - [ZslError](docs/api-reference/zsl-error.md): 모든 ZSL 오류의 추상 기본 클래스와 `code`, `issues`

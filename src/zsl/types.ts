@@ -64,11 +64,16 @@ export interface ZslCompleteOptions {
   readonly schema?: ZslSchema | undefined
 }
 
-export interface ZslCompletionItem {
-  readonly kind: 'pathKey'
-  readonly text: string
-  readonly key: string
-}
+export type ZslCompletionItem =
+  | {
+      readonly kind: 'pathKey'
+      readonly text: string
+      readonly key: string
+    }
+  | {
+      readonly kind: 'function'
+      readonly text: string
+    }
 
 export interface ZslCompletion {
   readonly span: SourceSpan

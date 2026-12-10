@@ -98,7 +98,7 @@ export class ZSL {
     if (maxInputLength !== undefined && source.length > maxInputLength) {
       return { span: { start: position, end: position }, items: [] }
     }
-    return completeTemplate(source, position, options?.schema)
+    return completeTemplate(source, position, options)
   }
 }
 

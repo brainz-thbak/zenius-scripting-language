@@ -1,4 +1,5 @@
 import type { SourceSpan } from '../ast/index.js'
+import { isPathOnlyCallableName } from '../callable-names.js'
 import { scanToken } from '../lexer/index.js'
 import { isStringQuote, type StringQuote } from '../lexer/quoted-string.js'
 import { tokenizeTemplate } from '../zsl/tokenize.js'
@@ -11,8 +12,20 @@ interface EditedSegment {
 }
 
 interface PathCompletionPosition extends EditedSegment {
+  readonly kind: 'path'
   readonly keys: readonly string[]
 }
+
+interface OperandCompletionPosition {
+  readonly kind: 'operand'
+  readonly span: SourceSpan
+  readonly prefix: string
+  readonly allowFunctions: boolean
+  readonly allowKeys: boolean
+  readonly appendSeparator: boolean
+}
+
+type CompletionPosition = PathCompletionPosition | OperandCompletionPosition
 
 type BareNameToken = Extract<
   ZslToken,
@@ -20,10 +33,15 @@ type BareNameToken = Extract<
 >
 type StringToken = Extract<ZslToken, { kind: 'string' }>
 
-const blockedAdjacentKinds = new Set<ZslTokenKind>([
+const blockedOperandKinds: readonly ZslTokenKind[] = [
   'number',
   'error',
   'string',
+]
+
+const blockedOperandNeighbors = new Set(blockedOperandKinds)
+const blockedPathNeighbors = new Set<ZslTokenKind>([
+  ...blockedOperandKinds,
   'leftParen',
 ])
 
@@ -33,15 +51,31 @@ const operandStartKinds = new Set<ZslTokenKind>([
   'comma',
   'operator',
   'question',
-  'colon',
 ])
 
-export function findPathCompletion(
+export function findCompletionPosition(
   source: string,
   offset: number,
-): PathCompletionPosition | undefined {
+): CompletionPosition | undefined {
   const tokens = tokenizeTemplate(source)
   const index = tokens.findIndex((token) => token.span.end >= offset)
+  return (
+    findPathCompletion(source, offset, tokens, index) ??
+    findOperandCompletion(
+      source,
+      offset,
+      tokens,
+      index === -1 ? tokens.length : index,
+    )
+  )
+}
+
+function findPathCompletion(
+  source: string,
+  offset: number,
+  tokens: readonly ZslToken[],
+  index: number,
+): PathCompletionPosition | undefined {
   const token = tokens[index]
   if (token === undefined || offset < token.span.start) {
     return undefined
@@ -53,14 +87,14 @@ export function findPathCompletion(
       if (isBareNameToken(next)) {
         return readEditedPath(source, offset, tokens, index + 1)
       }
-      if (blockedAdjacentKinds.has(next.kind)) {
+      if (blockedPathNeighbors.has(next.kind)) {
         return undefined
       }
     }
     const keys = readPathKeys(source, tokens, index)
     return keys === undefined
       ? undefined
-      : { keys, span: { start: offset, end: offset }, prefix: '' }
+      : { kind: 'path', keys, span: { start: offset, end: offset }, prefix: '' }
   }
   return readEditedPath(source, offset, tokens, index)
 }
@@ -68,6 +102,133 @@ export function findPathCompletion(
 function isBareNameToken(token: ZslToken | undefined): token is BareNameToken {
   const kind = token?.kind
   return kind === 'identifier' || kind === 'boolean' || kind === 'null'
+}
+
+function readBareName(
+  tokens: readonly ZslToken[],
+  index: number,
+  token: BareNameToken,
+) {
+  let first = index
+  let last = index
+  let { start, end } = token.span
+  let previous = tokens[first - 1]
+  while (isBareNameToken(previous) && previous.span.end === start) {
+    first--
+    start = previous.span.start
+    previous = tokens[first - 1]
+  }
+  let next = tokens[last + 1]
+  while (isBareNameToken(next) && next.span.start === end) {
+    last++
+    end = next.span.end
+    next = tokens[last + 1]
+  }
+  return { first, span: { start, end }, next }
+}
+
+function findOperandCompletion(
+  source: string,
+  offset: number,
+  tokens: readonly ZslToken[],
+  index: number,
+): OperandCompletionPosition | undefined {
+  const token = tokens[index]
+  const rightIndex = token?.span.end === offset ? index + 1 : index
+  const right = tokens[rightIndex]
+  const nameIndex =
+    isBareNameToken(token) && token.span.start <= offset ? index : rightIndex
+  const name = tokens[nameIndex]
+  const edit =
+    isBareNameToken(name) &&
+    name.span.start <= offset &&
+    (name.span.start < offset || tokens[nameIndex - 1]?.span.end === offset)
+      ? readBareName(tokens, nameIndex, name)
+      : { first: rightIndex, span: { start: offset, end: offset }, next: right }
+  const { first, span, next } = edit
+  const previous = tokens[first - 1]
+  if (
+    previous === undefined ||
+    previous.span.end > span.start ||
+    (right !== undefined &&
+      right.span.start < offset &&
+      !isBareNameToken(right))
+  ) {
+    return undefined
+  }
+  if (
+    !operandStartKinds.has(previous.kind) &&
+    !(previous.kind === 'colon' && hasUnpairedQuestion(tokens, first - 1))
+  ) {
+    return undefined
+  }
+  if (next?.span.start === span.end && blockedOperandNeighbors.has(next.kind)) {
+    return undefined
+  }
+  if (span.start === span.end && startsOperand(source, next)) {
+    return undefined
+  }
+
+  const caller = tokens[first - 2]
+  const pathArgument =
+    previous.kind === 'leftParen' &&
+    caller?.kind === 'identifier' &&
+    isPathOnlyCallableName(source.slice(caller.span.start, caller.span.end))
+  const followedByCall = next?.kind === 'leftParen'
+  if (pathArgument && followedByCall) {
+    return undefined
+  }
+  const followedBySeparator =
+    next?.kind === 'pathSeparator' && next.span.start === span.end
+  return {
+    kind: 'operand',
+    span,
+    prefix: source.slice(span.start, offset),
+    allowFunctions: !pathArgument && !followedBySeparator,
+    allowKeys: !followedByCall,
+    appendSeparator: !followedBySeparator,
+  }
+}
+
+function startsOperand(source: string, token: ZslToken | undefined): boolean {
+  return (
+    isBareNameToken(token) ||
+    (token !== undefined &&
+      (blockedPathNeighbors.has(token.kind) ||
+        (token.kind === 'operator' &&
+          source.slice(token.span.start, token.span.end) === '-')))
+  )
+}
+
+function hasUnpairedQuestion(
+  tokens: readonly ZslToken[],
+  colon: number,
+): boolean {
+  let depth = 0
+  let colons = 0
+  for (let index = colon - 1; index >= 0; index--) {
+    switch (tokens[index].kind) {
+      case 'templateOpen':
+        return false
+      case 'rightParen':
+        depth++
+        break
+      case 'leftParen':
+        if (depth === 0) return false
+        depth--
+        break
+      case 'colon':
+        if (depth === 0) colons++
+        break
+      case 'question':
+        if (depth === 0) {
+          if (colons === 0) return true
+          colons--
+        }
+        break
+    }
+  }
+  return false
 }
 
 function readEditedPath(
@@ -84,25 +245,16 @@ function readEditedPath(
     return undefined
   }
 
-  let first = index
-  let next = tokens[index + 1]
-  let { start, end } = token.span
-  if (isBareNameToken(token)) {
-    let previous = tokens[first - 1]
-    while (isBareNameToken(previous) && previous.span.end === start) {
-      first--
-      start = previous.span.start
-      previous = tokens[first - 1]
-    }
-    let last = index
-    while (isBareNameToken(next) && next.span.start === end) {
-      end = next.span.end
-      last++
-      next = tokens[last + 1]
-    }
-    if (next?.span.start === end && blockedAdjacentKinds.has(next.kind)) {
-      return undefined
-    }
+  const { first, span, next } = isBareNameToken(token)
+    ? readBareName(tokens, index, token)
+    : { first: index, span: token.span, next: tokens[index + 1] }
+  const { start, end } = span
+  if (
+    token.kind !== 'string' &&
+    next?.span.start === end &&
+    blockedPathNeighbors.has(next.kind)
+  ) {
+    return undefined
   }
 
   const separator = tokens[first - 1]
@@ -118,7 +270,7 @@ function readEditedPath(
     return undefined
   }
   const keys = readPathKeys(source, tokens, first - 1)
-  return keys === undefined ? undefined : { ...edit, keys }
+  return keys === undefined ? undefined : { kind: 'path', ...edit, keys }
 }
 
 function readStringEdit(
@@ -148,7 +300,7 @@ function readStringEdit(
   if (
     replaceToken &&
     next?.span.start === end &&
-    (blockedAdjacentKinds.has(next.kind) || isBareNameToken(next))
+    (blockedPathNeighbors.has(next.kind) || isBareNameToken(next))
   ) {
     return undefined
   }
@@ -203,7 +355,11 @@ function readPathKeys(
 
     index -= 2
     separator = tokens[index]
-    if (separator === undefined || operandStartKinds.has(separator.kind)) {
+    if (
+      separator === undefined ||
+      separator.kind === 'colon' ||
+      operandStartKinds.has(separator.kind)
+    ) {
       return keys.reverse()
     }
     if (separator.span.end !== start) {

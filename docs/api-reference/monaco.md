@@ -26,11 +26,15 @@ registerZslLanguage(
 
 ### 완성 제공자
 
-언어 id `'zsl'`의 완성 제공자는 `registerZslLanguage()`에 넘긴 `zsl` 인스턴스의 [`complete()`](complete.md)를 부른다. 트리거 문자는 `:`, `'`, `"`다. 스키마는 `attachZsl()`의 `getSchema`에서 읽으므로 경로 완성에는 `registerZslLanguage()`와 `attachZsl(monaco, editor, { getSchema })`가 둘 다 필요하다.
+언어 id `'zsl'`의 완성 제공자는 `registerZslLanguage()`에 넘긴 `zsl` 인스턴스의 `complete()`를 부른다. 함수 이름 완성은 언어를 등록하면 사용할 수 있다. 최상위 키와 하위 키를 완성하려면 `attachZsl(monaco, editor, { getSchema })`로 스키마를 연결한다. [완성 레퍼런스](complete.md)
 
-- 모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽거나 `getSchema()`를 부르지 않고 빈 결과를 돌려준다. 한도 안에서는 요청마다 모델에 연결된 `getSchema()`를 부르고, `model.getOffsetAt(position)`으로 얻은 오프셋과 모델 원문으로 `complete()`를 부른다. 연결이 없거나 연결에 `getSchema`가 없으면 스키마 없이 부른다.
+- 모델 길이가 `zsl.maxInputLength`를 넘으면 원문을 읽거나 `getSchema()`를 부르지 않고 빈 결과를 돌려준다.
+- 트리거 문자는 `:`, `'`, `"`다. 입력 한도를 검사한 뒤 `:`가 트리거한 요청은 커서 앞 두 글자를 확인한다. 그 두 글자가 `::`가 아니면 모델 전체 원문을 읽거나 `getSchema()`를 부르기 전에 빈 결과를 돌려준다.
+- 두 검사에서 빈 결과를 반환하지 않은 요청에서는 모델에 연결된 `getSchema()`를 호출한다. 모델 원문과 `model.getOffsetAt(position)`으로 얻은 오프셋을 `complete()`에 넘긴다. 연결이나 `getSchema`가 없으면 스키마를 생략한다.
 - `complete()` 결과의 `span` 양 끝을 `getPositionAt()`으로 바꾼 범위 하나를 모든 항목의 `range`로 쓴다. 범위가 한 줄이 아니면 후보를 내지 않는다.
-- 항목의 `label`과 `insertText`는 후보의 `text`를 사용한다. `label`의 codicon 표기는 위젯에 문자 그대로 보이도록 이스케이프한다. `kind`는 `CompletionItemKind.Property`(`9`)다. `sortText`는 후보 순서를 0으로 채운 번호라 퍼지 점수와 단어 거리가 같은 후보 사이에서 스키마 순서가 지켜진다. `filterText`는 `span.start`부터 커서까지의 원문이고, 비어 있으면 `text`다.
+- 항목의 `label`과 `insertText`는 후보의 `text`를 사용한다. `label`의 codicon 표기는 위젯에 문자 그대로 보이도록 이스케이프한다. 키는 `CompletionItemKind.Property`(`9`), 함수와 전용 구문은 `CompletionItemKind.Function`(`1`)으로 표시한다.
+- `text`가 `::`로 끝나는 후보를 고르면 `editor.action.triggerSuggest`가 하위 키 완성을 다시 요청한다. 하위 키가 없으면 ZSL 제공자는 빈 결과를 돌려준다. 위젯을 열지는 Monaco가 다른 제공자의 결과까지 모아 정한다.
+- `sortText`는 후보 순서를 0으로 채운 번호다. 퍼지 점수와 단어 거리가 같은 후보 사이에서 엔진 순서가 지켜진다. `filterText`는 `span.start`부터 커서까지의 원문이고, 비어 있으면 `text`다.
 - 후보가 있는 결과는 `incomplete: true`다. Monaco가 다시 요청할 때마다 `complete()`가 새 접두사로 다시 거른다. Monaco가 다시 요청하지 않는 입력에서는 위젯이 이전 결과를 Monaco의 퍼지 필터로 다시 거르므로 새 `complete()` 결과와 다를 수 있다.
 - `getSchema()`나 `complete()`가 예외를 던지면 제공자는 잡지 않는다. Monaco가 제공자 예외를 격리해 보고하고(취소 예외 제외) 편집은 계속된다.
 
@@ -68,7 +72,7 @@ attachZsl<Model extends ZslMarkerModel>(
 
 ### 에디터별 스키마
 
-`options.getSchema`는 완성 제공자가 이 연결의 모델에서 경로 키 후보를 찾을 [`ZslSchema`](schema.md)를 돌려준다. 제공자는 모델 길이가 입력 한도 안인 요청마다 `getSchema()`를 다시 부르므로 스키마가 바뀌어도 다시 연결하지 않는다.
+`options.getSchema`는 완성 제공자가 이 연결의 모델에서 경로 키 후보를 찾을 `ZslSchema`를 돌려준다. 제공자는 입력 한도와 트리거 문자 검사를 통과한 요청마다 `getSchema()`를 호출하므로 스키마가 바뀌어도 다시 연결하지 않는다. 키를 제안할 수 있는 자리에서 스키마의 내용을 검사한다. [스키마 레퍼런스](schema.md)
 
 - 연결은 모델 객체마다 마지막으로 그 모델을 맡은 연결과 그 연결의 `getSchema`를 기억한다. 연결 직후와 모델 교체 때 새 모델을 맡는다. `getSchema` 없이 연결해도 모델을 맡으므로 그 모델에서는 스키마 없이 완성한다.
 - 모델 교체, `dispose()`, 에디터 해제, 연결 직후 예외로 정리할 때는 자기가 맡은 모델의 항목만 지운다. 같은 모델을 나중에 맡은 다른 연결의 스키마는 남는다.
@@ -117,7 +121,7 @@ import 'monaco-editor/features/gotoError/register'
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js'
 ```
 
-빠른 제안과 수동 완성에서 ZSL 결과가 비어 있으면 Monaco의 단어 기반 제공자가 문서의 단어를 후보로 낸다. `:`, `'`, `"`가 트리거한 요청은 ZSL 결과가 비어 있어도 단어 기반 제공자를 부르지 않는다. 경로 키 후보만 보이려면 에디터 옵션에 `wordBasedSuggestions: 'off'`를 둔다. 이 옵션은 전역 에디터 설정이라 같은 페이지의 다른 Monaco 에디터에도 적용된다.
+빠른 제안과 수동 완성에서 ZSL 결과가 비어 있으면 Monaco의 단어 기반 제공자가 문서의 단어를 후보로 낸다. `:`, `'`, `"`가 트리거한 요청은 ZSL 결과가 비어 있어도 단어 기반 제공자를 부르지 않는다. ZSL 완성 후보만 보이려면 에디터 옵션에 `wordBasedSuggestions: 'off'`를 둔다. 이 옵션은 전역 에디터 설정이라 같은 페이지의 다른 Monaco 에디터에도 적용된다.
 
 ```ts
 monaco.editor.defineTheme('zsl-light', {

@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { SourceSpan } from '../src/ast/index.js'
+import { callableNames } from '../src/callable-names.js'
 import {
   ZslConsecutiveUnaryOperatorError,
   ZslSyntaxError,
   ZslUnknownFunctionError,
 } from '../src/exception/index.js'
-import { builtinFunctions } from '../src/functions/functions.js'
 import { readToken } from '../src/lexer/index.js'
 import { parseExpression } from '../src/parser/index.js'
 import { literalCases } from './zsl.literal-cases.js'
@@ -109,20 +109,44 @@ describe('parseExpression', () => {
     })
   })
 
-  it('accepts every builtin function named in the EBNF and registry', () => {
+  it('accepts every callable named in the EBNF and callable name table', () => {
     const spec = readFileSync(
       new URL('../spec/zsl.ebnf', import.meta.url),
       'utf8',
     )
-    const rule = spec.match(/^builtin function\s*=([^;]+);/m)?.[1] ?? ''
-    const names = Array.from(rule.matchAll(/"([^"]+)"/g), ([, name]) => name)
+    const rules = [
+      ...spec.matchAll(
+        /^(builtin function|exist|list operation)\s*=([^;]+);/gm,
+      ),
+    ]
+    const names = rules.flatMap(([, , production]) =>
+      Array.from(
+        production.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)"/g),
+        ([, name]) => name,
+      ),
+    )
 
-    expect(names.sort()).toEqual([...builtinFunctions.keys()].sort())
+    expect(names.sort()).toEqual([...callableNames].sort())
     for (const name of names) {
-      expect(parseExpression(`${name}()`)).toMatchObject({
-        kind: 'call',
-        name,
-      })
+      const rule = rules.find(([, , production]) =>
+        production.includes(`"${name}"`),
+      )?.[1]
+      if (rule === 'builtin function') {
+        expect(parseExpression(`${name}()`)).toMatchObject({
+          kind: 'call',
+          name,
+        })
+      } else if (rule === 'exist') {
+        expect(parseExpression(`${name}(event::tags)`)).toMatchObject({
+          kind: 'exist',
+        })
+      } else {
+        const args = name === 'COUNT' ? 'event::tags' : "event::tags, ','"
+        expect(parseExpression(`${name}(${args})`)).toMatchObject({
+          kind: 'list',
+          name,
+        })
+      }
     }
   })
 

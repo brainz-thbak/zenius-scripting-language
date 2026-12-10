@@ -1,34 +1,51 @@
+import { callableNames } from '../callable-names.js'
 import { findUniqueNfcKey } from '../context/lookup.js'
 import type { StringQuote } from '../lexer/quoted-string.js'
-import type { ZslCompletion, ZslCompletionItem } from '../zsl/types.js'
-import { findPathCompletion } from './path-position.js'
+import type {
+  ZslCompleteOptions,
+  ZslCompletion,
+  ZslCompletionItem,
+} from '../zsl/types.js'
+import { findCompletionPosition } from './path-position.js'
 
 export function completeTemplate(
   source: string,
   offset: number,
-  schema: unknown,
+  options: ZslCompleteOptions | undefined,
 ): ZslCompletion {
   const empty = { span: { start: offset, end: offset }, items: [] }
-  if (schema === undefined) {
-    return empty
-  }
-  const position = findPathCompletion(source, offset)
+  const position = findCompletionPosition(source, offset)
   if (position === undefined) {
     return empty
   }
 
-  const { keys, span, prefix, quote } = position
-  const fields = findChildFields(schema, keys)
-  if (fields === undefined) {
-    return empty
-  }
+  const { span, prefix } = position
   const foldedPrefix = fold(prefix)
   const items: ZslCompletionItem[] = []
-  for (const key of fields.keys()) {
-    if (matchesPrefix(key, foldedPrefix)) {
-      const text = formatKey(key, quote)
-      if (text !== undefined) {
-        items.push({ kind: 'pathKey', text, key })
+  if (position.kind === 'path' || position.allowKeys) {
+    const schema: unknown = options?.schema
+    if (schema !== undefined) {
+      const fields =
+        position.kind === 'path'
+          ? findChildFields(schema, position.keys)
+          : readFields(schema)
+      const quote = position.kind === 'path' ? position.quote : undefined
+      const suffix =
+        position.kind === 'operand' && position.appendSeparator ? '::' : ''
+      for (const key of fields?.keys() ?? []) {
+        if (matchesPrefix(key, foldedPrefix)) {
+          const text = formatKey(key, quote)
+          if (text !== undefined) {
+            items.push({ kind: 'pathKey', text: text + suffix, key })
+          }
+        }
+      }
+    }
+  }
+  if (position.kind === 'operand' && position.allowFunctions) {
+    for (const name of callableNames) {
+      if (name.toLowerCase().startsWith(foldedPrefix)) {
+        items.push({ kind: 'function', text: name })
       }
     }
   }

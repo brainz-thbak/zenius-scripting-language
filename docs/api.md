@@ -106,7 +106,7 @@ zsl.tokenize('알림: ${event::')
 
 Monaco Editor에서 ZSL 템플릿을 편집하려면 ESM 진입점 `@rnd2/zsl/monaco`를 사용한다. 앱에 `monaco-editor` 0.57.0 이상 1.0.0 미만을 설치하고, `registerZslLanguage(monaco)`에 앱에서 사용하는 Monaco 객체를 전달한다.
 
-에디터 옵션에 `language: 'zsl'`과 `'semanticHighlighting.enabled': true`를 설정한다. 경로 키 완성만 보이려면 `wordBasedSuggestions: 'off'`도 둔다. 이 옵션은 같은 페이지의 다른 Monaco 에디터에도 적용된다.
+에디터 옵션에 `language: 'zsl'`과 `'semanticHighlighting.enabled': true`를 설정한다. ZSL 완성 후보만 보이려면 `wordBasedSuggestions: 'off'`도 둔다. 이 옵션은 같은 페이지의 다른 Monaco 에디터에도 적용된다.
 
 ```ts
 import * as monaco from 'monaco-editor'
@@ -127,7 +127,7 @@ const diagnostics = attachZsl(monaco, editor, {
 
 `attachZsl(monaco, editor)`는 현재 모델과 편집 중인 원문을 진단해 밑줄과 메시지를 표시한다. `diagnostics.dispose()`를 호출하거나 에디터를 해제하면 연결의 구독과 마커가 정리된다. 사용자 지정 `ZSL` 인스턴스를 쓰는 경우 두 함수에 같은 `{ zsl }` 옵션을 넘겨 하이라이트·완성과 진단에 같은 입력 한도를 적용할 수 있다. [Monaco 연동 레퍼런스](api-reference/monaco.md#attachzsl)
 
-`registerZslLanguage()`가 등록한 완성 제공자는 `::` 뒤에서 [`complete()`](#완성)로 하위 키 후보를 낸다. 입력 한도 안의 완성 요청마다 `attachZsl()`의 `getSchema()`로 스키마를 읽으므로 경로 완성에는 두 함수가 모두 필요하다. 연결은 모델 객체마다 마지막으로 그 모델을 맡은 연결의 `getSchema`를 쓴다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 경량 진입점 `monaco-editor/editor`를 쓰면 제안 위젯을 켜는 `suggestController.js`를 먼저 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#완성-제공자)
+`registerZslLanguage()`가 등록한 제공자는 [`complete()`](#완성)로 피연산자 자리의 함수 이름과 경로 키를 완성한다. 키 후보를 사용하려면 `attachZsl()`에 `getSchema`를 넘긴다. 모델 원문이 입력 한도를 넘거나, `:`가 트리거한 요청인데 커서 바로 앞 두 글자가 `::`가 아니면 `getSchema()`를 부르지 않고 빈 결과를 돌려준다. 그 밖의 요청마다 모델의 `getSchema()`를 호출한다. `::`로 끝나는 후보를 선택하면 하위 키 완성을 다시 요청한다. 하위 키가 없으면 ZSL 후보는 없다. 에디터마다 다른 스키마를 쓰려면 모델을 따로 만든다. 경량 진입점 `monaco-editor/editor`를 쓰면 제안 위젯을 켜는 `suggestController.js`를 먼저 불러온다. [Monaco 연동 레퍼런스](api-reference/monaco.md#완성-제공자)
 
 같은 `@rnd2/zsl/monaco` 모듈 인스턴스에서 같은 `monaco.languages`에 다시 등록하면 semantic tokens 제공자와 완성 제공자를 교체한다. 어댑터 모듈이 새 인스턴스로 다시 평가되면 이전 등록을 알지 못해 이전 semantic tokens 제공자·완성 제공자와 Monarch 설정 구독이 남으므로, 같은 monaco에는 한 모듈 인스턴스에서 등록한다. 현재 등록의 반환값에서 `dispose()`를 호출하면 semantic tokens 제공자와 완성 제공자가 해제된다. 언어 id와 Monarch 토크나이저는 Monaco에 남는다. 토큰 종류와 색 지정 방법은 [Monaco 연동 레퍼런스](api-reference/monaco.md)를 참고한다.
 
@@ -169,12 +169,13 @@ zsl.diagnose('${a} ${1 +} ${2 *}').map(({ code, span }) => [code, span])
 
 ## 완성
 
-`complete(source, offset, { schema })`는 커서 앞 경로의 하위 키를 [`ZslSchema`](api-reference/schema.md)에서 찾아 `{ span, items }`로 돌려준다. 모든 후보가 같은 `span`을 바꾼다. [완성 레퍼런스](api-reference/complete.md)
+`complete(source, offset, { schema })`는 템플릿 표현식의 함수 이름과 경로 키를 완성한다. 결과 `{ span, items }`의 모든 후보가 같은 `span`을 바꾼다. 후보가 없으면 범위는 `[offset, offset)`이다. [완성 레퍼런스](api-reference/complete.md)
 
-- 스키마는 `{ name, fields? }` 배열이다. 배열 순서가 후보 순서다. `fields`가 없거나 빈 배열이면 그 아래에서 후보가 없다.
-- `::` 바로 뒤나 `::`에 붙은 편집 중 구간에서 후보를 낸다. `::` 앞이나 `::`와 편집 중 구간 사이에 공백이 있으면 후보가 없다. 커서가 `::` 바로 뒤에 있으면 커서 오른쪽에 공백이 있어도 후보를 낸다. 계산 구간 뒤, 닫힌 따옴표 뒤, 첫 구간(최상위 키)에서는 후보가 없다.
-- 키는 대소문자를 무시한 앞부분 일치로 거른다. 사용자가 작은따옴표나 큰따옴표를 열었으면 같은 따옴표로 키를 감싼다. 따옴표 없이 입력 중이면 식별자가 될 수 없는 키를 작은따옴표로 감싼다.
-- 원문 길이가 `maxInputLength`를 넘으면 원문을 읽지 않고 빈 결과를 돌려준다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`, `offset`이 범위 밖이면 `RangeError`를 던진다.
+- 피연산자 자리에서는 최상위 키, 등록 함수, 전용 구문 순으로 후보를 낸다. 키는 스키마 순서, 함수는 등록 순서, 전용 구문은 `EXIST`, `COUNT`, `JOIN`, `CONTAINS` 순서다. 구간 오른쪽에 `::`가 붙었거나 이 전용 구문의 첫 인자가 시작하는 자리에서는 키만 제안한다. 구간 뒤의 다음 토큰이 `(`이면 함수만 제안한다. 다만 경로만 받는 첫 인자 자리에서 다음 토큰이 `(`이면 후보가 없다. `${EXIST(CO|(1))}`가 이 경우다. 편집 중인 이름이 없고 다음 토큰이 이미 피연산자를 시작하면 후보가 없다. `${1 + | 2}`, `${1+| -2}`가 이 경우다. 자리별 세부 조건은 [완성 레퍼런스](api-reference/complete.md#피연산자-자리)에 있다.
+- `::` 바로 뒤나 `::`에 붙은 편집 중 구간에서는 정적 경로의 하위 키를 제안한다. 앞 구간과 `::` 사이에 공백이 없어야 하며, 오른쪽에 붙은 토큰에 따라 후보가 없는 경우는 [완성 레퍼런스](api-reference/complete.md#-뒤-경로-자리)에 있다. 키 후보는 `kind: 'pathKey'`이며 스키마 이름을 `key`에 담는다. 최상위 키의 `text`에는 `::`를 붙인다. 바로 오른쪽에 `::`가 있으면 키 원문만 넣는다.
+- 함수와 전용 구문 후보는 `kind: 'function'`이다. `text`에 함수 이름을 담고 `key`는 없다. 키와 함수 이름은 대소문자를 무시한 앞부분 일치로 거른다.
+- 스키마를 생략하면 함수 후보를 낼 수 있다. 키를 낼 수 있는 자리에서만 [`ZslSchema`](api-reference/schema.md)를 읽는다. 읽은 노드가 잘못되면 `TypeError`를 던진다.
+- 원문 길이가 `maxInputLength`를 넘으면 원문을 읽지 않고 빈 결과를 돌려준다. `source`가 문자열이 아니면 `INVALID_SOURCE_TYPE`, `offset`이 `0` 이상 `source.length` 이하의 정수가 아니면 `RangeError`를 던진다.
 
 ```ts
 import { ZSL } from '@rnd2/zsl'
@@ -186,4 +187,7 @@ const schema = [
 
 zsl.complete('${event::', 9, { schema }).items.map(({ text }) => text)
 // ['severity', "'감시설정명'"]
+
+zsl.complete('${for', 5).items.map(({ text }) => text)
+// ['FORMAT_NUM', 'FORMAT_DATE']
 ```
