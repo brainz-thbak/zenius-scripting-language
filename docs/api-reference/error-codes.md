@@ -263,7 +263,7 @@ zsl
 
 ### ZslInvalidTimeZoneError
 
-`INVALID_TIME_ZONE`. `FORMAT_DATE`의 출력 시간대가 `UTC` 또는 유효한 IANA 시간대 이름이 아니다. 생성자는 세 번째 인자의 `span`을 받는다.
+`INVALID_TIME_ZONE`. `FORMAT_DATE`의 출력 시간대가 `UTC` 또는 유효한 IANA 시간대 이름이 아니거나, 실행 환경이 지원하지 않는 이름이다. 생성자는 세 번째 인자의 `span`을 받는다.
 
 ```ts
 zsl
