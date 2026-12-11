@@ -13,7 +13,7 @@ Zenius Scripting Language(ZSL)는 Zenius 제품에서 전달받은 데이터로 
 
 변수 선언, 할당, 함수 선언, 제어문과 직접 속성 접근은 문법에서 제외한다. 전역 변수와 미등록 함수는 사용할 수 없다.
 
-알림에 날짜와 시간을 표시하려면 [`FORMAT_DATE`](docs/functions/format-date.md)에 ISO 날짜·시간 문자열과 출력 시간대를 전달한다. 문자열로 받은 숫자와 날짜·시간의 크기를 비교하려면 [`NUM`](docs/functions/num.md)과 [`DATE`](docs/functions/date.md)로 숫자로 바꾼다.
+알림에 날짜와 시간을 표시하려면 [`FORMAT_DATE`](docs/functions/format-date.md)에 ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초와 출력 시간대를 전달한다. 문자열로 받은 숫자와 날짜·시간의 크기를 비교하려면 [`NUM`](docs/functions/num.md)과 [`DATE`](docs/functions/date.md)로 숫자로 바꾼다.
 
 ## 개발 문서
 

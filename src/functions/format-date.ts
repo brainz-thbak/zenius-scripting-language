@@ -9,6 +9,8 @@ import { ianaTimeZoneNames } from './iana-time-zone-names.js'
 
 const isoDateTimePattern =
   /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/u
+// JavaScript Date가 표현하는 에포크 밀리초 절댓값의 상한이다.
+const maxEpochMilliseconds = 8_640_000_000_000_000
 const dateTokens: Record<string, Intl.DateTimeFormatPartTypes> = {
   yyyy: 'year',
   MM: 'month',
@@ -25,11 +27,7 @@ const ianaTimeZones = new Map(
 
 export const formatDate: EvaluateFunction = (args) => {
   const [value, pattern, timeZone] = args
-  const instant = parseInstant(readString(value))
-  if (instant === undefined) {
-    throw new ZslInvalidDateValueError(value.span)
-  }
-
+  const instant = readInstant(value)
   const format = readString(pattern)
   const separators = format.replace(dateTokenPattern, '')
   if (separators === format || !/^[ /:.-]*$/u.test(separators)) {
@@ -45,6 +43,26 @@ export const formatDate: EvaluateFunction = (args) => {
   parts.year = year < 0 ? `-${yearDigits}` : yearDigits
 
   return format.replace(dateTokenPattern, (token) => parts[dateTokens[token]])
+}
+
+function readInstant({ value, span }: EvaluatedArgument): number {
+  if (typeof value === 'string') {
+    const instant = parseInstant(value)
+    if (instant === undefined) {
+      throw new ZslInvalidDateValueError(span)
+    }
+    return instant
+  }
+  if (typeof value !== 'number' && typeof value !== 'bigint') {
+    throw new ZslInvalidArgumentTypeError(
+      { functionName: 'FORMAT_DATE', expectedType: 'string | number' },
+      span,
+    )
+  }
+  if (value < -maxEpochMilliseconds || value > maxEpochMilliseconds) {
+    throw new ZslInvalidDateValueError(span)
+  }
+  return Number(value)
 }
 
 function readString(arg: EvaluatedArgument): string {

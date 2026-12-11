@@ -195,7 +195,7 @@ new ZslValidationError([])
 생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
 
 - `functionName: string`은 함수 또는 목록 연산의 이름이다.
-- `expectedType: 'string' | 'number' | 'boolean'`은 필요한 인자 타입이다. `FORMAT_NUM`에서 `'number'`는 유한한 `number`와 `bigint`를 포함한다.
+- `expectedType: 'string' | 'number' | 'boolean' | 'string | number'`은 필요한 인자 타입이다. `FORMAT_NUM`에서 `'number'`는 유한한 `number`와 `bigint`를 포함한다. `'string | number'`는 `FORMAT_DATE`의 첫 인자에 쓰며 숫자는 `number`와 `bigint`를 포함한다.
 
 ```ts
 zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
@@ -243,7 +243,7 @@ zsl.compile("${NUM('1,234')}").evaluate()
 
 ### ZslInvalidDateValueError
 
-`INVALID_DATE_VALUE`. `FORMAT_DATE`의 첫 인자 또는 `DATE`의 인자가 [입력 형식](../functions/format-date.md#호출-형식)에 맞는 유효한 날짜·시간이 아니다. 생성자는 첫 번째 인자의 `span`을 받는다.
+`INVALID_DATE_VALUE`. `FORMAT_DATE`의 첫 인자 또는 `DATE`의 인자가 올바른 날짜·시간 값이 아니다. 문자열은 [입력 형식](../functions/format-date.md#호출-형식)에 맞는 유효한 날짜·시간이어야 하고, `FORMAT_DATE`의 숫자는 절댓값이 `8640000000000000` 이하여야 한다. 생성자는 첫 번째 인자의 `span`을 받는다.
 
 ```ts
 zsl

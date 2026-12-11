@@ -6,6 +6,7 @@ const argumentTypeNames = {
   string: '문자열',
   number: '숫자',
   boolean: '불리언',
+  'string | number': '문자열 또는 숫자',
 }
 
 export class ZslValidationError extends ZslError<ZslIssue<'validation'>> {
@@ -104,7 +105,7 @@ export class ZslInvalidDateValueError extends ZslValidationError {
       {
         kind: 'validation',
         message:
-          '날짜·시간 인자는 Z 또는 UTC 오프셋이 포함된 유효한 ISO 날짜·시간이어야 합니다.',
+          '날짜·시간 값이 올바르지 않습니다. 문자열은 Z 또는 UTC 오프셋이 포함된 ISO 날짜·시간이어야 하고, 숫자는 표현할 수 있는 범위 안이어야 합니다.',
         span,
       },
     ])
@@ -146,7 +147,7 @@ export class ZslInvalidArgumentTypeError extends ZslValidationError {
   override readonly name = 'ZslInvalidArgumentTypeError'
   override readonly code = 'INVALID_ARGUMENT_TYPE'
   readonly functionName: string
-  readonly expectedType: 'string' | 'number' | 'boolean'
+  readonly expectedType: 'string' | 'number' | 'boolean' | 'string | number'
 
   constructor(
     {
@@ -154,7 +155,7 @@ export class ZslInvalidArgumentTypeError extends ZslValidationError {
       expectedType,
     }: {
       functionName: string
-      expectedType: 'string' | 'number' | 'boolean'
+      expectedType: 'string' | 'number' | 'boolean' | 'string | number'
     },
     span: SourceSpan,
   ) {

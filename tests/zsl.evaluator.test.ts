@@ -847,7 +847,7 @@ describe('FORMAT_DATE', () => {
   })
 
   it.each([
-    [0, 0, 'INVALID_ARGUMENT_TYPE'],
+    [0, false, 'INVALID_ARGUMENT_TYPE'],
     [1, false, 'INVALID_ARGUMENT_TYPE'],
     [2, null, 'INVALID_ARGUMENT_TYPE'],
     [0, '2026-02-29T05:30:00Z', 'INVALID_DATE_VALUE'],
@@ -883,6 +883,59 @@ describe('FORMAT_DATE', () => {
     expect(() => evaluateExpression(parseExpression(input))).toThrow(
       expect.objectContaining({
         code,
+        issues: [
+          expect.objectContaining({
+            kind: 'validation',
+            span: { start, end: start + argument.length },
+          }),
+        ],
+      }),
+    )
+  })
+
+  const format = "'yyyy-MM-dd HH:mm:ss.SSS', 'UTC'"
+
+  it.each([
+    ['1735542000000', format, '2024-12-30 07:00:00.000'],
+    [
+      "DATE('2024-12-30T07:00:00Z') + 86400000",
+      format,
+      '2024-12-31 07:00:00.000',
+    ],
+    ['-1.5', format, '1969-12-31 23:59:59.999'],
+    ['8640000000000000', "'yyyy-MM-dd', 'UTC'", '275760-09-13'],
+    ['-8640000000000000', "'yyyy-MM-dd', 'UTC'", '-271821-04-20'],
+  ])('formats epoch milliseconds %s', (value, rest, expected) => {
+    const input = `FORMAT_DATE(${value}, ${rest})`
+    expect(evaluateExpression(parseExpression(input))).toBe(expected)
+  })
+
+  it('formats a bigint context value as epoch milliseconds', () => {
+    const ast = parseExpression(`FORMAT_DATE(event::at, ${format})`)
+    expect(evaluateExpression(ast, { event: { at: 1735542000000n } })).toBe(
+      '2024-12-30 07:00:00.000',
+    )
+  })
+
+  it.each([
+    ['8640000000000001', { code: 'INVALID_DATE_VALUE' }],
+    ['-8640000000000001', { code: 'INVALID_DATE_VALUE' }],
+    ['9007199254740993', { code: 'INVALID_DATE_VALUE' }],
+    [
+      'null',
+      { code: 'INVALID_ARGUMENT_TYPE', expectedType: 'string | number' },
+    ],
+    [
+      'false',
+      { code: 'INVALID_ARGUMENT_TYPE', expectedType: 'string | number' },
+    ],
+  ])('rejects %s as the first argument', (argument, error) => {
+    const start = 'FORMAT_DATE('.length
+    const input = `FORMAT_DATE(${argument}, ${format})`
+
+    expect(() => evaluateExpression(parseExpression(input))).toThrow(
+      expect.objectContaining({
+        ...error,
         issues: [
           expect.objectContaining({
             kind: 'validation',

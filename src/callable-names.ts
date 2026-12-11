@@ -51,9 +51,6 @@ const listPathParameter = {
   description: '괄호로 감싸지 않은 경로다. 경로의 값은 배열이어야 한다.',
 }
 
-const isoDateTimeDescription =
-  '2026-11-27T05:30:45.120Z처럼 시간대가 명시된 ISO 날짜·시간 문자열.'
-
 // 인자 이름과 설명은 docs/functions/의 함수 문서와 같아야 한다.
 const signatureRows = {
   FORMAT_NUM: {
@@ -64,9 +61,14 @@ const signatureRows = {
     ],
   },
   FORMAT_DATE: {
-    description: 'ISO 날짜·시간 문자열을 지정한 시간대와 서식으로 표시한다.',
+    description:
+      'ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초를 지정한 시간대와 서식으로 표시한다.',
     parameters: [
-      { name: 'value', description: isoDateTimeDescription },
+      {
+        name: 'value',
+        description:
+          '2026-11-27T05:30:45.120Z처럼 시간대가 명시된 ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초 숫자.',
+      },
       {
         name: 'pattern',
         description: 'yyyy-MM-dd HH:mm처럼 출력에 사용할 날짜 서식.',
@@ -89,7 +91,13 @@ const signatureRows = {
   },
   DATE: {
     description: 'ISO 날짜·시간 문자열을 크기를 비교할 수 있는 숫자로 바꾼다.',
-    parameters: [{ name: 'value', description: isoDateTimeDescription }],
+    parameters: [
+      {
+        name: 'value',
+        description:
+          '2026-11-27T05:30:45.120Z처럼 시간대가 명시된 ISO 날짜·시간 문자열.',
+      },
+    ],
   },
   EXIST: {
     description: '경로의 마지막 구간에 값이 저장되어 있는지 확인한다.',
