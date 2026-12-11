@@ -23,7 +23,7 @@ export type EvaluateFunction = (
 
 interface BuiltinFunction {
   readonly argumentCount: number
-  readonly minimumArgumentsWithTimeZone?: number
+  readonly minimumArgumentCount?: number
   readonly evaluate: EvaluateFunction
 }
 
@@ -31,7 +31,7 @@ const builtinFunctionTable = {
   FORMAT_NUM: { argumentCount: 2, evaluate: formatNum },
   FORMAT_DATE: {
     argumentCount: 3,
-    minimumArgumentsWithTimeZone: 2,
+    minimumArgumentCount: 2,
     evaluate: formatDate,
   },
   NUM: { argumentCount: 1, evaluate: num },
@@ -50,18 +50,12 @@ export const builtinFunctionNames = Object.keys(
   builtinFunctionTable,
 ) as readonly (keyof BuiltinArgumentCounts)[]
 
-export function resolveCall(
-  call: CallAst,
-  timeZone?: string,
-): EvaluateFunction {
+export function resolveCall(call: CallAst): EvaluateFunction {
   const fn = builtinFunctions.get(call.name)
   if (fn === undefined) {
     throw new ZslUnknownFunctionError(call.name, call.span)
   }
-  const minimumArguments =
-    timeZone === undefined
-      ? fn.argumentCount
-      : (fn.minimumArgumentsWithTimeZone ?? fn.argumentCount)
+  const minimumArguments = fn.minimumArgumentCount ?? fn.argumentCount
   if (
     call.args.length < minimumArguments ||
     call.args.length > fn.argumentCount

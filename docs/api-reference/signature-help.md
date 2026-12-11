@@ -91,7 +91,7 @@ const zslFunctionSignatures: readonly ZslFunctionSignature[]
 | `JOIN`        | `path`, `separator`            |
 | `CONTAINS`    | `path`, `value`                |
 
-`FORMAT_DATE`의 시그니처에는 모든 인스턴스에서 `timeZone`이 포함된다. 인자 설명을 보면 [`timeZone` 옵션](zsl-options.md)을 지정한 인스턴스에서만 생략할 수 있음을 알 수 있다.
+`FORMAT_DATE`의 `timeZone`은 생략할 수 있다. 생략하면 [`timeZone` 옵션](zsl-options.md)을 적용하고, 옵션이 없으면 `UTC`다.
 
 ## 예제
 

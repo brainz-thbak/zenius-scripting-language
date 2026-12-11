@@ -77,7 +77,7 @@ const signatureRows = {
       {
         name: 'timeZone',
         description:
-          'UTC 또는 Asia/Seoul 같은 IANA 시간대 이름. 인스턴스에 timeZone 옵션이 있을 때만 생략할 수 있다.',
+          'UTC 또는 Asia/Seoul 같은 IANA 시간대 이름. 생략하면 인스턴스의 timeZone 옵션을 쓰고, 옵션이 없으면 UTC다.',
       },
     ],
   },

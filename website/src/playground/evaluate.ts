@@ -13,7 +13,7 @@ type RunResult =
       issues: readonly ZslIssue[]
     }
 
-const zsl = new ZSL()
+export const zsl = new ZSL({ timeZone: 'Asia/Seoul' })
 
 export function parseContext(source: string): ParsedContext {
   if (!source.trim()) return { kind: 'valid', value: {} }

@@ -19,6 +19,7 @@ import type { ColorMode } from '@docusaurus/theme-common'
 import type { ZslSchema } from '@rnd2/zsl'
 import { attachZsl, registerZslLanguage } from '@rnd2/zsl/monaco'
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
+import { zsl } from './evaluate'
 import type { ZslEditorHandle } from './ZslEditor'
 
 self.MonacoEnvironment = {
@@ -102,7 +103,7 @@ monaco.editor.defineTheme('zsl-dark', {
   },
 })
 
-registerZslLanguage(monaco)
+registerZslLanguage(monaco, { zsl })
 
 function closeMarkerWidget(editor: monaco.editor.IStandaloneCodeEditor): void {
   const markerController = editor.getContribution(
@@ -235,6 +236,7 @@ export default function ZslMonacoEditor({
     let handle: ReturnType<typeof attachZsl>
     try {
       handle = attachZsl(monaco, editor, {
+        zsl,
         getSchema: () => latest.current.schema,
         checkPaths: true,
       })

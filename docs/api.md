@@ -29,13 +29,13 @@ ZSL 표현식과 템플릿은 JavaScript가 아니다. ZSL 템플릿을 작성�
 
 각 한도를 생략하거나 `undefined`로 두면 입력은 16,384, 출력은 65,536 UTF-16 코드 단위를 기본값으로 적용한다. 한도를 직접 지정할 때는 0 이상의 안전한 정수를 전달한다. 한도가 조건을 충족하지 못하면 생성자가 `RangeError`를 던진다.
 
-`timeZone`에는 `UTC` 또는 실행 환경이 지원하는 IANA 시간대 이름을 지정한다. 인스턴스는 이름을 IANA 목록의 대소문자로 맞추고 별칭은 그대로 보존한다. 예를 들어 `asia/seoul`은 `Asia/Seoul`로 읽힌다. 생략하거나 `undefined`로 두면 기본 시간대 없이 동작한다. 그 밖의 값이 조건을 충족하지 못하면 생성자가 `RangeError`를 던진다. [`ZslOptions`](api-reference/zsl-options.md)
+`timeZone`에는 `UTC` 또는 실행 환경이 지원하는 IANA 시간대 이름을 지정한다. 인스턴스는 이름을 IANA 목록의 대소문자로 맞추고 별칭은 그대로 보존한다. 예를 들어 `asia/seoul`은 `Asia/Seoul`로 읽힌다. 생략하거나 `undefined`로 두면 `UTC`다. 그 밖의 값이 조건을 충족하지 못하면 생성자가 `RangeError`를 던진다. [`ZslOptions`](api-reference/zsl-options.md)
 
 생성자에 `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. [길이 제한 설정 ADR](adr/0005-instance-length-limit-options.md)
 
 ## 컴파일
 
-`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 호출의 인자 수가 허용 범위를 벗어나면 `ZslInvalidArgumentCountError`를 던진다. `compile()`, `diagnose()`, `checkPaths()`는 인스턴스에 기본 시간대가 있을 때만 `FORMAT_DATE`의 인자 두 개 호출을 허용한다. [컴파일 메서드](../src/zsl/zsl.ts)
+`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 호출의 인자 수가 허용 범위를 벗어나면 `ZslInvalidArgumentCountError`를 던진다. `FORMAT_DATE`는 인자 두 개 또는 세 개를 받는다. [컴파일 메서드](../src/zsl/zsl.ts)
 
 `compile()`은 입력이 문자열이면 원문 길이를 검사한 뒤 파싱한다. 문자열 이외의 값에는 `INVALID_SOURCE_TYPE`을 던진다. 원문이 `maxInputLength`를 초과하면 `INPUT_LENGTH_LIMIT_EXCEEDED`를 던진다.
 
@@ -226,7 +226,7 @@ zsl.complete('${for', 5).items.map(({ text }) => text)
 `signatureHelp(source, offset)`는 커서를 감싼 함수 호출의 시그니처와 커서가 있는 인자의 위치를 `{ signature, activeParameter }`로 돌려준다. 감싼 호출이 없으면 `undefined`다. [시그니처 도움말 레퍼런스](api-reference/signature-help.md)
 
 - `signature`는 `{ name, description, parameters: [{ name, description }] }`이고 `zslFunctionSignatures`에 있는 같은 객체다. 인자 이름은 [함수 문서](functions.md)의 호출 형식 이름이고 설명은 마크다운 없는 평문이다.
-- 인자 목록에는 생략 가능한 인자도 들어 있다. `FORMAT_DATE`의 `timeZone` 설명에는 인스턴스에 기본 시간대가 있을 때만 생략할 수 있다고 표시한다.
+- 인자 목록에는 생략 가능한 인자도 들어 있다. `FORMAT_DATE`의 `timeZone` 설명에는 생략할 때 적용하는 시간대를 표시한다.
 - `activeParameter`는 그 호출의 괄호 깊이에서 커서 앞에 있는 `,`의 수다. 문자열 안이나 안쪽 괄호 안의 `,`는 세지 않는다. 인자 수 이상이어도 그대로 돌려준다.
 - 이름 뒤의 `(`가 호출 괄호다. 묶음 괄호와 경로 계산 구간 괄호 안은 바깥 호출의 같은 인자로 본다. 호출 가능한 이름이 아닌 호출 괄호(`${num(|`, `${event::NUM(|`, `${FORMAT_NUM(한NUM(|`)에 닿거나 표현식 밖이면 `undefined`다.
 - 커서 앞에서 닫힌 호출은 건너뛴다. `${FORMAT_NUM(NUM(1)|, "0")}`에서는 바깥 호출인 `FORMAT_NUM`의 시그니처와 `activeParameter: 0`을 돌려준다. `${NUM(1)|`에서는 커서를 감싼 호출이 없어 `undefined`를 돌려준다.

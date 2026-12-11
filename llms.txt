@@ -49,7 +49,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 ## 함수
 
 - [FORMAT_NUM](docs/functions/format-num.md): 숫자를 지정한 숫자 서식의 문자열로 표시한다.
-- [FORMAT_DATE](docs/functions/format-date.md): ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초를 날짜 토큰과 문구로 이루어진 서식으로 표시한다. 인스턴스에 기본 시간대가 있으면 셋째 인자를 생략할 수 있다.
+- [FORMAT_DATE](docs/functions/format-date.md): ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초를 날짜 토큰과 문구로 이루어진 서식으로 표시한다. 셋째 인자를 생략하면 인스턴스의 기본 시간대(지정하지 않으면 UTC)를 적용한다.
 - [NUM](docs/functions/num.md): 숫자를 나타내는 문자열을 숫자로 바꾼다.
 - [DATE](docs/functions/date.md): ISO 날짜·시간 문자열을 에포크 밀리초 숫자로 바꾼다.
 - [EXIST](docs/functions/exist.md): 경로에 값이 저장되어 있는지 불리언으로 반환한다.

@@ -203,7 +203,7 @@ zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 
 ### ZslInvalidArgumentCountError
 
-`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수의 허용 범위를 벗어났다. 인스턴스에 [`timeZone` 옵션](zsl-options.md)이 있으면 `FORMAT_DATE`에 인자 두 개 또는 세 개가 필요하다. 이때 인자 수 오류의 세부 메시지는 "'FORMAT_DATE' 함수에는 인자가 2개 또는 3개 필요합니다."다. 옵션이 없으면 정확히 세 개가 필요하다.
+`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수의 허용 범위를 벗어났다. `FORMAT_DATE`에는 인자 두 개 또는 세 개가 필요하며, 세부 메시지는 "'FORMAT_DATE' 함수에는 인자가 2개 또는 3개 필요합니다."다.
 
 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 오류 범위는 호출 전체다.
 

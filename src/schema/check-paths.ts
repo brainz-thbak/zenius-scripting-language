@@ -9,7 +9,6 @@ type ReadList = (list: unknown) => FieldList
 export function checkTemplatePaths(
   source: string,
   schema: unknown,
-  timeZone?: string,
 ): ZslDiagnostic[] {
   const lists = new Map<unknown, FieldList>()
   const readList: ReadList = (list) => {
@@ -22,7 +21,7 @@ export function checkTemplatePaths(
   }
 
   const diagnostics: ZslDiagnostic[] = []
-  for (const part of readTemplate(source, timeZone)) {
+  for (const part of readTemplate(source)) {
     if (part.kind === 'expression') {
       checkExpressionPaths(part.expression, schema, readList, diagnostics)
     }

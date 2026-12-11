@@ -29,36 +29,28 @@ describe('checkExpression', () => {
   })
 
   it.each([
-    { args: "'2026-11-27T05:30:00Z', 'yyyy-MM-dd'", actualArguments: 2 },
+    { args: '0', actualArguments: 1 },
     {
       args: "'2026-11-27T05:30:00Z', 'yyyy-MM-dd', 'UTC', 'UTC'",
       actualArguments: 4,
     },
-    { args: '0', actualArguments: 1, timeZone: 'Asia/Seoul' },
-    {
-      args: "0, 'HH:mm', 'UTC', 'UTC'",
-      actualArguments: 4,
-      timeZone: 'Asia/Seoul',
-    },
   ])(
     'reports a FORMAT_DATE arity error for $args',
-    ({ args, actualArguments, timeZone }) => {
+    ({ args, actualArguments }) => {
       const prefix = 'true ? 1 : '
       const input = `${prefix}FORMAT_DATE(${args})`
-      const minimumArguments = timeZone === undefined ? 3 : 2
-      const count = minimumArguments === 3 ? '정확히 3개' : '2개 또는 3개'
 
-      expect(() => checkExpression(parseExpression(input), timeZone)).toThrow(
+      expect(() => checkExpression(parseExpression(input))).toThrow(
         expect.objectContaining({
           code: 'INVALID_ARGUMENT_COUNT',
           functionName: 'FORMAT_DATE',
           expectedArguments: 3,
-          minimumArguments,
+          minimumArguments: 2,
           actualArguments,
           issues: [
             expect.objectContaining({
               kind: 'validation',
-              message: `'FORMAT_DATE' 함수에는 인자가 ${count} 필요합니다.`,
+              message: "'FORMAT_DATE' 함수에는 인자가 2개 또는 3개 필요합니다.",
               span: { start: prefix.length, end: input.length },
             }),
           ],
@@ -68,11 +60,11 @@ describe('checkExpression', () => {
   )
 
   it.each(["0, 'HH:mm'", "0, 'HH:mm', 'UTC'"])(
-    'accepts FORMAT_DATE(%s) with a default time zone',
+    'accepts FORMAT_DATE(%s)',
     (args) => {
       const ast = parseExpression(`FORMAT_DATE(${args})`)
 
-      expect(() => checkExpression(ast, 'Asia/Seoul')).not.toThrow()
+      expect(() => checkExpression(ast)).not.toThrow()
     },
   )
 

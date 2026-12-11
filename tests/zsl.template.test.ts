@@ -694,17 +694,9 @@ describe('ZSL templates', () => {
     }
 
     const compiler = new AppZsl()
-    const source = "${FORMAT_DATE(event::at, 'HH:mm')}"
+    const source = "${FORMAT_DATE('2026-03-05T00:30:00Z', 'HH:mm')}"
 
-    expect(() => compiler.compile(source)).toThrow(
-      expect.objectContaining({ code: 'INVALID_ARGUMENT_COUNT' }),
-    )
-    expect(compiler.diagnose(source)).toMatchObject([
-      { code: 'INVALID_ARGUMENT_COUNT' },
-    ])
-    expect(
-      compiler.checkPaths(source, [{ name: 'event', fields: [] }]),
-    ).toEqual([])
+    expect(compiler.compile(source).evaluate()).toBe('00:30')
   })
 
   it('evaluates expressions with the time zone of their own instance', () => {

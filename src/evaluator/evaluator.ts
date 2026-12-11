@@ -412,7 +412,7 @@ function descendToValue(
         node = node.left
         break
       case 'call': {
-        const evaluate = resolveCall(node, timeZone)
+        const evaluate = resolveCall(node)
         const first = node.args[0]
         if (first === undefined) {
           return evaluate([], context, node.span, timeZone)

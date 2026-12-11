@@ -6,7 +6,10 @@ import {
 import { completeTemplate } from '../completion/complete.js'
 import { findSignatureHelp } from '../completion/path-position.js'
 import { Expression } from '../expression/index.js'
-import { normalizeTimeZoneOption } from '../functions/format-date.js'
+import {
+  normalizeTimeZoneOption,
+  utcTimeZone,
+} from '../functions/format-date.js'
 import { checkTemplatePaths } from '../schema/check-paths.js'
 import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
@@ -43,20 +46,17 @@ export class ZSL {
     this.maxOutputLength =
       readLengthLimit('maxOutputLength', options?.maxOutputLength) ??
       DEFAULT_MAX_OUTPUT_LENGTH
-    const timeZone = normalizeTimeZoneOption(options?.timeZone)
+    const timeZone = normalizeTimeZoneOption(options?.timeZone) ?? utcTimeZone
     this.timeZone = timeZone
-    if (timeZone !== undefined) {
-      defaultTimeZones.set(this, timeZone)
-    }
+    defaultTimeZones.set(this, timeZone)
   }
 
   compile(source: string): Expression {
     validateSource(this, source)
-    const timeZone = defaultTimeZones.get(this)
     return new Expression(
-      compileTemplate(source, timeZone),
+      compileTemplate(source),
       this.maxOutputLength,
-      timeZone,
+      defaultTimeZones.get(this),
     )
   }
 
@@ -80,7 +80,7 @@ export class ZSL {
     }
 
     const diagnostics: ZslDiagnostic[] = []
-    for (const result of readTemplate(source, defaultTimeZones.get(this))) {
+    for (const result of readTemplate(source)) {
       if (result.kind !== 'error') {
         continue
       }
@@ -106,7 +106,7 @@ export class ZSL {
     ) {
       return []
     }
-    return checkTemplatePaths(source, schema, defaultTimeZones.get(this))
+    return checkTemplatePaths(source, schema)
   }
 
   complete(

@@ -39,6 +39,7 @@ const dateTokens = new Map<string, DateToken>([
   ['ss', ({ second }) => second],
   ['SSS', ({ fractionalSecond }) => fractionalSecond],
 ])
+export const utcTimeZone = 'UTC'
 const ianaTimeZones = new Map(
   ianaTimeZoneNames.map((name) => [name.toLowerCase(), name]),
 )
@@ -47,13 +48,13 @@ export const formatDate: EvaluateFunction = (
   args,
   _context,
   _span,
-  defaultTimeZone,
+  defaultTimeZone = utcTimeZone,
 ) => {
   const [value, pattern, timeZone] = args
   const instant = readInstant(value)
   const fragments = readPattern(readString(pattern), pattern.span)
   const formatter =
-    args.length === 2 && defaultTimeZone !== undefined
+    args.length === 2
       ? createFormatter(defaultTimeZone)
       : readFormatter(timeZone)
   const { era, year, month, day, hour, minute, second, fractionalSecond } =
