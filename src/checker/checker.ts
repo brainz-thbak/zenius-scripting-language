@@ -1,7 +1,7 @@
 import type { ExpressionAst } from '../ast/index.js'
 import { resolveCall } from '../functions/functions.js'
 
-export function checkExpression(ast: ExpressionAst): void {
+export function checkExpression(ast: ExpressionAst, timeZone?: string): void {
   const pending = [ast]
   for (let node = pending.pop(); node; node = pending.pop()) {
     switch (node.kind) {
@@ -17,7 +17,7 @@ export function checkExpression(ast: ExpressionAst): void {
         pending.push(node.whenFalse, node.whenTrue, node.condition)
         break
       case 'call':
-        resolveCall(node)
+        resolveCall(node, timeZone)
         for (let index = node.args.length - 1; index >= 0; index--) {
           pending.push(node.args[index])
         }

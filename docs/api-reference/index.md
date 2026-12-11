@@ -11,7 +11,7 @@
 | [`Expression`](expression.md)                    | 타입       | 컴파일된 템플릿의 평가와 AST 조회를 제공한다.                                                             |
 | [`Expression.evaluate()`](evaluate.md)           | 메서드     | 컨텍스트를 사용해 결과 문자열을 생성한다.                                                                 |
 | [`Expression.getAstSnapshot()`](ast-snapshot.md) | 메서드     | 템플릿 AST의 복사본을 반환한다.                                                                           |
-| [`ZslOptions`](zsl-options.md)                   | 인터페이스 | 입력 길이와 출력 길이의 한도를 설정한다.                                                                  |
+| [`ZslOptions`](zsl-options.md)                   | 인터페이스 | 입출력 길이 한도와 `FORMAT_DATE`의 기본 시간대를 설정한다.                                                |
 
 ## 토큰 나누기
 

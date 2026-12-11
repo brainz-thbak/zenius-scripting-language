@@ -802,7 +802,11 @@ describe('list operations', () => {
 })
 
 describe('FORMAT_DATE', () => {
+  const marchInstant = '2026-03-05T00:30:00Z'
+
   it.each([
+    [marchInstant, 'MM월dd일 HH시mm분', 'Asia/Seoul', '03월05일 09시30분'],
+    [marchInstant, 'M월 d일 H시 m분 s초', 'Asia/Seoul', '3월 5일 9시 30분 0초'],
     [
       '2026-11-27T05:30:00Z',
       'yyyy-MM-dd HH:mm',
@@ -847,6 +851,17 @@ describe('FORMAT_DATE', () => {
   })
 
   it.each([
+    [`"yy''MM 'at' HH", 'Asia/Seoul'`, "26'03 at 09"],
+    [`"yyyy 'MM''dd' HH", 'Asia/Seoul'`, "2026 MM'dd 09"],
+    ["'HH:mm'", '09:30'],
+    ["'HH:mm', 'UTC'", '00:30'],
+  ])('formats %s with a default time zone', (args, expected) => {
+    const ast = parseExpression(`FORMAT_DATE('${marchInstant}', ${args})`)
+
+    expect(evaluateExpression(ast, {}, undefined, 'Asia/Seoul')).toBe(expected)
+  })
+
+  it.each([
     [0, false, 'INVALID_ARGUMENT_TYPE'],
     [1, false, 'INVALID_ARGUMENT_TYPE'],
     [2, null, 'INVALID_ARGUMENT_TYPE'],
@@ -863,6 +878,11 @@ describe('FORMAT_DATE', () => {
     [1, 'yyyy-MM-ddTHH:mm', 'INVALID_DATE_FORMAT'],
     [1, '---', 'INVALID_DATE_FORMAT'],
     [1, '', 'INVALID_DATE_FORMAT'],
+    [1, 'YYYY', 'INVALID_DATE_FORMAT'],
+    [1, 'DD', 'INVALID_DATE_FORMAT'],
+    [1, 'MMMM', 'INVALID_DATE_FORMAT'],
+    [1, "'년", 'INVALID_DATE_FORMAT'],
+    [1, '년', 'INVALID_DATE_FORMAT'],
     [2, 'Bad/Zone', 'INVALID_TIME_ZONE'],
     [2, '+09:00', 'INVALID_TIME_ZONE'],
     [2, 'PST', 'INVALID_TIME_ZONE'],
@@ -889,6 +909,20 @@ describe('FORMAT_DATE', () => {
             span: { start, end: start + argument.length },
           }),
         ],
+      }),
+    )
+  })
+
+  it('rejects null as an explicit time zone even with a default', () => {
+    const input = `FORMAT_DATE('${marchInstant}', 'HH:mm', null)`
+    const ast = parseExpression(input)
+    const start = input.indexOf('null')
+
+    expect(() => evaluateExpression(ast, {}, undefined, 'Asia/Seoul')).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_ARGUMENT_TYPE',
+        expectedType: 'string',
+        issues: [expect.objectContaining({ span: { start, end: start + 4 } })],
       }),
     )
   })

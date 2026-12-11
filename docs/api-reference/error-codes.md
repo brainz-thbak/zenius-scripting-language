@@ -203,13 +203,18 @@ zsl.compile('${FORMAT_NUM(1, false)}').evaluate()
 
 ### ZslInvalidArgumentCountError
 
-`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수가 요구하는 고정 인자 수와 다르다. 목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 오류 범위는 호출 전체다.
+`INVALID_ARGUMENT_COUNT`. 호출의 인자 수가 함수의 허용 범위를 벗어났다. 인스턴스에 [`timeZone` 옵션](zsl-options.md)이 있으면 `FORMAT_DATE`에 인자 두 개 또는 세 개가 필요하다. 이때 인자 수 오류의 세부 메시지는 "'FORMAT_DATE' 함수에는 인자가 2개 또는 3개 필요합니다."다. 옵션이 없으면 정확히 세 개가 필요하다.
 
-생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다.
+목록 연산의 인자 수가 `COUNT` 1개, `JOIN`과 `CONTAINS` 2개와 다르면 파서가 보고한다. 목록 연산의 첫 인자가 괄호로 감싸지 않은 경로가 아니면 이 오류 대신 `EXPECTED_PATH_ARGUMENT`다. 오류 범위는 호출 전체다.
+
+생성자는 아래 속성이 있는 객체를 `span` 앞에 받는다. 오류 인스턴스는 이 값을 같은 이름의 `readonly` 속성으로 공개한다.
 
 - `functionName: string`은 함수 또는 목록 연산의 이름이다.
-- `expectedArguments: number`는 필요한 인자 수다.
+- `expectedArguments: number`는 허용하는 최대 인자 수다.
+- `minimumArguments?: number`는 허용하는 최소 인자 수다. 생성자에서 생략하면 오류의 `minimumArguments`는 `expectedArguments`와 같다.
 - `actualArguments: number`는 실제 인자 수다.
+
+세부 메시지는 최소와 최대 인자 수가 같으면 "정확히 M개", 1개 차이면 "N개 또는 M개", 2개 이상 차이면 "N개 이상 M개 이하"로 안내한다.
 
 ```ts
 zsl.compile('${FORMAT_NUM(1)}')

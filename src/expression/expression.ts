@@ -10,10 +10,12 @@ import type { ExpressionContract, ZslContext } from './types.js'
 export class Expression implements ExpressionContract {
   readonly #ast: TemplateAst
   readonly #maxOutputLength: number | undefined
+  readonly #timeZone: string | undefined
 
-  constructor(ast: TemplateAst, maxOutputLength?: number) {
+  constructor(ast: TemplateAst, maxOutputLength?: number, timeZone?: string) {
     this.#ast = ast
     this.#maxOutputLength = maxOutputLength
+    this.#timeZone = timeZone
   }
 
   getAstSnapshot(): TemplateAst {
@@ -37,7 +39,12 @@ export class Expression implements ExpressionContract {
         part.kind === 'text'
           ? part.value
           : renderValue(
-              evaluateExpression(part.expression, context, maxOutputLength),
+              evaluateExpression(
+                part.expression,
+                context,
+                maxOutputLength,
+                this.#timeZone,
+              ),
             )
       result = joinWithinOutputLimit(result, renderedPart, maxOutputLength)
     }

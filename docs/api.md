@@ -25,15 +25,17 @@ ZSL 표현식과 템플릿은 JavaScript가 아니다. ZSL 템플릿을 작성�
 
 ## 인스턴스 설정
 
-`new ZSL(options?)`는 템플릿 원문의 `maxInputLength`와 평가 결과의 `maxOutputLength`를 받는다. 각 한도는 UTF-16 코드 단위로 센 길이의 최댓값이다. 문자열의 `length`와 같은 단위다. 인스턴스는 생성할 때 두 한도를 저장한다. 두 한도는 같은 이름의 공개 `readonly` 속성에서 읽을 수 있다.
+`new ZSL(options?)`는 템플릿 원문의 `maxInputLength`, 평가 결과의 `maxOutputLength`, `FORMAT_DATE`의 기본 시간대인 `timeZone`을 받는다. 각 한도는 UTF-16 코드 단위로 센 길이의 최댓값이다. 문자열의 `length`와 같은 단위다. 인스턴스는 생성할 때 설정을 저장하며 같은 이름의 공개 `readonly` 속성에서 값을 읽을 수 있다.
 
 각 한도를 생략하거나 `undefined`로 두면 입력은 16,384, 출력은 65,536 UTF-16 코드 단위를 기본값으로 적용한다. 한도를 직접 지정할 때는 0 이상의 안전한 정수를 전달한다. 한도가 조건을 충족하지 못하면 생성자가 `RangeError`를 던진다.
+
+`timeZone`에는 `UTC` 또는 실행 환경이 지원하는 IANA 시간대 이름을 지정한다. 인스턴스는 이름을 IANA 목록의 대소문자로 맞추고 별칭은 그대로 보존한다. 예를 들어 `asia/seoul`은 `Asia/Seoul`로 읽힌다. 생략하거나 `undefined`로 두면 기본 시간대 없이 동작한다. 그 밖의 값이 조건을 충족하지 못하면 생성자가 `RangeError`를 던진다. [`ZslOptions`](api-reference/zsl-options.md)
 
 생성자에 `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. [길이 제한 설정 ADR](adr/0005-instance-length-limit-options.md)
 
 ## 컴파일
 
-`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 파싱한 호출의 인자 수가 함수의 고정 인자 수와 다르면 `ZslInvalidArgumentCountError`를 던진다. [컴파일 메서드](../src/zsl/zsl.ts)
+`compile(source)`는 템플릿에 포함된 표현식을 파싱하고 검사해 `Expression`을 반환한다. 등록되지 않은 함수를 호출하는 등 문법에 어긋나면 `ZslSyntaxError` 계열의 오류를 던진다. 호출의 인자 수가 허용 범위를 벗어나면 `ZslInvalidArgumentCountError`를 던진다. `compile()`, `diagnose()`, `checkPaths()`는 인스턴스에 기본 시간대가 있을 때만 `FORMAT_DATE`의 인자 두 개 호출을 허용한다. [컴파일 메서드](../src/zsl/zsl.ts)
 
 `compile()`은 입력이 문자열이면 원문 길이를 검사한 뒤 파싱한다. 문자열 이외의 값에는 `INVALID_SOURCE_TYPE`을 던진다. 원문이 `maxInputLength`를 초과하면 `INPUT_LENGTH_LIMIT_EXCEEDED`를 던진다.
 
@@ -42,6 +44,8 @@ ZSL 표현식과 템플릿은 JavaScript가 아니다. ZSL 템플릿을 작성�
 `evaluate(context?)`는 컴파일할 때 이스케이프를 처리한 텍스트와 각 표현식의 문자열 결과를 원문 순서대로 이어 붙인다. 같은 `Expression`을 여러 컨텍스트로 평가할 수 있다. 컨텍스트의 키는 경로 연산자, `EXIST`, 목록 연산이 조회할 경로의 첫 이름이다. 표현식에서 참조할 데이터가 없으면 컨텍스트를 생략하거나 `undefined`를 전달할 수 있으며, 이 경우 빈 객체로 평가한다. `null`, 배열 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 표현식의 평가 규칙을 충족하지 못하면 템플릿 원문 기준 소스 범위를 담은 `ZslValidationError`를 던진다. [Expression 클래스](../src/expression/expression.ts) · [평가 인터페이스](../src/expression/types.ts) · [언어 명세](language.md)
 
 `Expression`은 컴파일한 `ZSL` 인스턴스의 `maxOutputLength`를 사용한다. 다음 텍스트나 표현식 결과를 이어 붙이면 누적 길이가 한도를 초과하는 경우 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다. 이 한도는 표현식 안의 각 `+` 문자열 연결 결과에도 적용된다. `JOIN` 목록 연산의 결과에도 적용된다. 연결 결과가 한도를 넘으면 최종 출력 길이와 관계없이 그 자리에서 `OUTPUT_LENGTH_LIMIT_EXCEEDED`를 던지고 평가를 중단한다.
+
+`FORMAT_DATE`의 셋째 인자를 생략하면 `Expression`은 컴파일한 인스턴스의 기본 시간대를 사용한다. 셋째 인자가 있으면 그 값이 우선한다. [`FORMAT_DATE`](functions/format-date.md)
 
 ```ts
 import { ZSL } from '@rnd2/zsl'
@@ -143,7 +147,7 @@ const diagnostics = attachZsl(monaco, editor, {
 - `issues`는 오류 세부 항목 배열이다. 각 `ZslIssue`는 세부 항목의 `kind`, 상세 `message`, 소스 `span`을 담는다. 각 오류는 세부 항목 배열을 복사한다. 일반 세부 항목 객체와 일반 `span` 객체는 복사하고, 사용자 정의 세부 항목 인스턴스는 전달받은 인스턴스를 보관한다. 범위는 템플릿 원문에서 0부터 시작하는 UTF-16 코드 단위 오프셋이다. `start`를 포함하고 `end`를 제외한다. [오류 세부 항목 타입](../src/exception/types.ts)
 - `UNEXPECTED_CHARACTER`의 `span`은 표현식 구간 내에서 오류를 일으킨 문자소 전체를 가리킨다. 결합 문자가 숫자, 연산자, 공백 등에 붙어 있으면 해당 문자도 범위에 포함한다.
 - `INVALID_SOURCE_TYPE`, `INPUT_LENGTH_LIMIT_EXCEEDED`, `OUTPUT_LENGTH_LIMIT_EXCEEDED` 오류의 `issues`는 빈 배열이다. 두 길이 초과 오류는 적용된 한도를 `limit`에 담는다.
-- 인자 수와 타입 오류는 `functionName`을 제공한다. 인자 수 오류에는 `expectedArguments`와 `actualArguments`가 있다. 인자 타입 오류의 `expectedType`은 필요한 인자 타입이며, 문자열과 숫자를 모두 받는 `FORMAT_DATE`의 첫 인자는 `'string | number'`다. [오류 클래스와 코드](api-reference/error-codes.md)
+- 인자 수와 타입 오류는 `functionName`을 제공한다. 인자 수 오류에는 최소 `minimumArguments`, 최대 `expectedArguments`, 실제 인자 수 `actualArguments`가 있다. 인자 타입 오류의 `expectedType`은 필요한 인자 타입이며, 문자열과 숫자를 모두 받는 `FORMAT_DATE`의 첫 인자는 `'string | number'`다. [오류 클래스와 코드](api-reference/error-codes.md)
 
 지원하지 않는 표현식 노드가 AST에 있으면 `getAstSnapshot()`은 `ZslUnsupportedExpressionNodeError`를 던진다. 오류 코드는 `UNSUPPORTED_EXPRESSION_NODE`이며 `issues`는 빈 배열이다. [AST 오류 클래스](../src/exception/unsupported-expression-node-error.ts)
 
@@ -222,6 +226,7 @@ zsl.complete('${for', 5).items.map(({ text }) => text)
 `signatureHelp(source, offset)`는 커서를 감싼 함수 호출의 시그니처와 커서가 있는 인자의 위치를 `{ signature, activeParameter }`로 돌려준다. 감싼 호출이 없으면 `undefined`다. [시그니처 도움말 레퍼런스](api-reference/signature-help.md)
 
 - `signature`는 `{ name, description, parameters: [{ name, description }] }`이고 `zslFunctionSignatures`에 있는 같은 객체다. 인자 이름은 [함수 문서](functions.md)의 호출 형식 이름이고 설명은 마크다운 없는 평문이다.
+- 인자 목록에는 생략 가능한 인자도 들어 있다. `FORMAT_DATE`의 `timeZone` 설명에는 인스턴스에 기본 시간대가 있을 때만 생략할 수 있다고 표시한다.
 - `activeParameter`는 그 호출의 괄호 깊이에서 커서 앞에 있는 `,`의 수다. 문자열 안이나 안쪽 괄호 안의 `,`는 세지 않는다. 인자 수 이상이어도 그대로 돌려준다.
 - 이름 뒤의 `(`가 호출 괄호다. 묶음 괄호와 경로 계산 구간 괄호 안은 바깥 호출의 같은 인자로 본다. 호출 가능한 이름이 아닌 호출 괄호(`${num(|`, `${event::NUM(|`, `${FORMAT_NUM(한NUM(|`)에 닿거나 표현식 밖이면 `undefined`다.
 - 커서 앞에서 닫힌 호출은 건너뛴다. `${FORMAT_NUM(NUM(1)|, "0")}`에서는 바깥 호출인 `FORMAT_NUM`의 시그니처와 `activeParameter: 0`을 돌려준다. `${NUM(1)|`에서는 커서를 감싼 호출이 없어 `undefined`를 돌려준다.

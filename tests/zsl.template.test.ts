@@ -677,6 +677,46 @@ describe('ZSL templates', () => {
     expect(expression.evaluate({})).toBe('발생 시각 미확인')
   })
 
+  it.each(['Bad/Zone', null])('rejects the timeZone option %j', (timeZone) => {
+    expect(() => Reflect.construct(ZSL, [{ timeZone }])).toThrow(RangeError)
+  })
+
+  it.each([['asia/seoul', 'Asia/Seoul']])(
+    'exposes the timeZone option %s as %s',
+    (timeZone, expected) => {
+      expect(new ZSL({ timeZone }).timeZone).toBe(expected)
+    },
+  )
+
+  it('does not use a subclass timeZone field as the default', () => {
+    class AppZsl extends ZSL {
+      override readonly timeZone = 'system'
+    }
+
+    const compiler = new AppZsl()
+    const source = "${FORMAT_DATE(event::at, 'HH:mm')}"
+
+    expect(() => compiler.compile(source)).toThrow(
+      expect.objectContaining({ code: 'INVALID_ARGUMENT_COUNT' }),
+    )
+    expect(compiler.diagnose(source)).toMatchObject([
+      { code: 'INVALID_ARGUMENT_COUNT' },
+    ])
+    expect(
+      compiler.checkPaths(source, [{ name: 'event', fields: [] }]),
+    ).toEqual([])
+  })
+
+  it('evaluates expressions with the time zone of their own instance', () => {
+    const source = "${FORMAT_DATE('2026-03-05T00:30:00Z', 'HH:mm')}"
+    const utc = new ZSL({ timeZone: 'UTC' }).compile(source)
+    const seoul = new ZSL({ timeZone: 'Asia/Seoul' }).compile(source)
+
+    expect(
+      [utc, seoul, utc, seoul].map((expression) => expression.evaluate()),
+    ).toEqual(['00:30', '09:30', '00:30', '09:30'])
+  })
+
   it('reports the invalid FORMAT_DATE time zone at the template argument span', () => {
     const argument = 'event::timeZone'
     const input = `🌐 발생 시각 \${FORMAT_DATE('2026-11-27T05:30:00Z', 'yyyy-MM-dd', ${argument})}`

@@ -6,6 +6,7 @@ import {
 import { completeTemplate } from '../completion/complete.js'
 import { findSignatureHelp } from '../completion/path-position.js'
 import { Expression } from '../expression/index.js'
+import { normalizeTimeZoneOption } from '../functions/format-date.js'
 import { checkTemplatePaths } from '../schema/check-paths.js'
 import { compileTemplate, readTemplate } from '../template/template.js'
 import { tokenizeTemplate } from './tokenize.js'
@@ -20,10 +21,12 @@ import type {
 
 const DEFAULT_MAX_INPUT_LENGTH = 16_384
 const DEFAULT_MAX_OUTPUT_LENGTH = 65_536
+const defaultTimeZones = new WeakMap<ZSL, string>()
 
 export class ZSL {
   readonly maxInputLength?: number | undefined
   readonly maxOutputLength?: number | undefined
+  readonly timeZone?: string | undefined
 
   constructor(options?: ZslOptions) {
     this.compile = this.compile.bind(this)
@@ -40,11 +43,21 @@ export class ZSL {
     this.maxOutputLength =
       readLengthLimit('maxOutputLength', options?.maxOutputLength) ??
       DEFAULT_MAX_OUTPUT_LENGTH
+    const timeZone = normalizeTimeZoneOption(options?.timeZone)
+    this.timeZone = timeZone
+    if (timeZone !== undefined) {
+      defaultTimeZones.set(this, timeZone)
+    }
   }
 
   compile(source: string): Expression {
     validateSource(this, source)
-    return new Expression(compileTemplate(source), this.maxOutputLength)
+    const timeZone = defaultTimeZones.get(this)
+    return new Expression(
+      compileTemplate(source, timeZone),
+      this.maxOutputLength,
+      timeZone,
+    )
   }
 
   tokenize(source: string): readonly ZslToken[] {
@@ -67,7 +80,7 @@ export class ZSL {
     }
 
     const diagnostics: ZslDiagnostic[] = []
-    for (const result of readTemplate(source)) {
+    for (const result of readTemplate(source, defaultTimeZones.get(this))) {
       if (result.kind !== 'error') {
         continue
       }
@@ -93,7 +106,7 @@ export class ZSL {
     ) {
       return []
     }
-    return checkTemplatePaths(source, schema)
+    return checkTemplatePaths(source, schema, defaultTimeZones.get(this))
   }
 
   complete(
@@ -161,7 +174,7 @@ function validateSourceType(source: unknown): asserts source is string {
 }
 
 function readLengthLimit(
-  option: keyof ZslOptions,
+  option: 'maxInputLength' | 'maxOutputLength',
   value: unknown,
 ): number | undefined {
   if (value === undefined) {

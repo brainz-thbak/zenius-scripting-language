@@ -23,29 +23,39 @@ export class ZslInvalidArgumentCountError extends ZslValidationError {
   override readonly code = 'INVALID_ARGUMENT_COUNT'
   readonly functionName: string
   readonly expectedArguments: number
+  readonly minimumArguments: number
   readonly actualArguments: number
 
   constructor(
     {
       functionName,
       expectedArguments,
+      minimumArguments = expectedArguments,
       actualArguments,
     }: {
       functionName: string
       expectedArguments: number
+      minimumArguments?: number
       actualArguments: number
     },
     span: SourceSpan,
   ) {
+    let count = `정확히 ${expectedArguments}개`
+    if (expectedArguments - minimumArguments >= 2) {
+      count = `${minimumArguments}개 이상 ${expectedArguments}개 이하`
+    } else if (minimumArguments < expectedArguments) {
+      count = `${minimumArguments}개 또는 ${expectedArguments}개`
+    }
     super([
       {
         kind: 'validation',
-        message: `'${functionName}' 함수에는 인자가 정확히 ${expectedArguments}개 필요합니다.`,
+        message: `'${functionName}' 함수에는 인자가 ${count} 필요합니다.`,
         span,
       },
     ])
     this.functionName = functionName
     this.expectedArguments = expectedArguments
+    this.minimumArguments = minimumArguments
     this.actualArguments = actualArguments
   }
 }

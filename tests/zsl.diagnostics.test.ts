@@ -22,6 +22,11 @@ describe('ZSL.diagnose', () => {
     },
     { source: '${1 + 2}', diagnostics: [] },
     {
+      source: "${FORMAT_DATE(event::occurredAt, 'HH:mm')}",
+      diagnose: new ZSL({ timeZone: 'Asia/Seoul' }).diagnose,
+      diagnostics: [],
+    },
+    {
       source: '${a} ${1 +} ${2 *}',
       diagnostics: [
         diagnostic(
@@ -129,6 +134,7 @@ describe('ZSL.checkPaths', () => {
     source: unknown
     schema?: unknown
     maxInputLength?: number
+    timeZone?: string
     expected: ReturnType<typeof diagnostic>[] | (new () => Error)
   }>([
     {
@@ -186,6 +192,12 @@ describe('ZSL.checkPaths', () => {
       expected: [unknownKey('tagz', 14, 18)],
     },
     {
+      name: 'a missing key inside FORMAT_DATE with a default time zone',
+      source: "${FORMAT_DATE(event::occurredAt, 'HH:mm')}",
+      timeZone: 'Asia/Seoul',
+      expected: [unknownKey('occurredAt', 21, 31)],
+    },
+    {
       name: 'two missing keys in source order',
       source: '${event::sevrity + event::cont}',
       expected: [unknownKey('sevrity', 9, 16), unknownKey('cont', 26, 30)],
@@ -229,8 +241,9 @@ describe('ZSL.checkPaths', () => {
       schema: [{ name: 'event', fields: [{ name: 42 }] }],
       expected: TypeError,
     },
-  ])('checks $name', ({ source, maxInputLength, expected, ...row }) => {
-    const { checkPaths } = new ZSL({ maxInputLength })
+  ])('checks $name', ({ source, expected, ...row }) => {
+    const { maxInputLength, timeZone } = row
+    const { checkPaths } = new ZSL({ maxInputLength, timeZone })
     const check = () =>
       Reflect.apply(checkPaths, undefined, [
         source,

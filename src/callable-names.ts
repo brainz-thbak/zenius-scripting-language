@@ -71,11 +71,13 @@ const signatureRows = {
       },
       {
         name: 'pattern',
-        description: 'yyyy-MM-dd HH:mm처럼 출력에 사용할 날짜 서식.',
+        description:
+          '날짜 토큰과 문구를 담은 출력 서식. 예시는 MM월dd일 HH시mm분이다.',
       },
       {
         name: 'timeZone',
-        description: 'UTC 또는 Asia/Seoul 같은 IANA 시간대 이름.',
+        description:
+          'UTC 또는 Asia/Seoul 같은 IANA 시간대 이름. 인스턴스에 timeZone 옵션이 있을 때만 생략할 수 있다.',
       },
     ],
   },

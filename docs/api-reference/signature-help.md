@@ -41,7 +41,7 @@ const zslFunctionSignatures: readonly ZslFunctionSignature[]
 | `activeParameter`       | 그 호출의 괄호 깊이에서 커서 앞에 있는 `,`의 수. 인자 수 이상이어도 그대로 돌려준다. |
 | `signature.name`        | 함수 또는 전용 구문 이름.                                                            |
 | `signature.description` | 함수 설명. 마크다운 없는 한국어 평문이다.                                            |
-| `signature.parameters`  | 인자 목록. 길이는 그 함수가 받는 인자 수다.                                          |
+| `signature.parameters`  | 생략할 수 있는 인자까지 포함한 목록. 길이는 그 함수가 받을 수 있는 최대 인자 수다.   |
 | `parameter.name`        | 인자 이름. [함수 문서](../functions.md)의 호출 형식에 쓴 이름이다.                   |
 | `parameter.description` | 인자 설명. 마크다운 없는 한국어 평문이다.                                            |
 
@@ -90,6 +90,8 @@ const zslFunctionSignatures: readonly ZslFunctionSignature[]
 | `COUNT`       | `path`                         |
 | `JOIN`        | `path`, `separator`            |
 | `CONTAINS`    | `path`, `value`                |
+
+`FORMAT_DATE`의 시그니처에는 모든 인스턴스에서 `timeZone`이 포함된다. 인자 설명을 보면 [`timeZone` 옵션](zsl-options.md)을 지정한 인스턴스에서만 생략할 수 있음을 알 수 있다.
 
 ## 예제
 

@@ -126,9 +126,12 @@ export function evaluateExpression(
   ast: ExpressionAst,
   context: ZslContext = {},
   maxOutputLength?: number,
+  timeZone?: string,
 ): LiteralValue {
   const pending: PendingOperation[] = []
-  let value = descendToValue(ast, pending, context)
+  const descend = (node: ExpressionAst) =>
+    descendToValue(node, pending, context, timeZone)
+  let value = descend(ast)
 
   for (let frame = pending.pop(); frame; frame = pending.pop()) {
     switch (frame.kind) {
@@ -137,7 +140,7 @@ export function evaluateExpression(
         if (typeof value !== 'boolean') {
           throw new ZslInvalidConditionTypeError(condition.span)
         }
-        value = descendToValue(value ? whenTrue : whenFalse, pending, context)
+        value = descend(value ? whenTrue : whenFalse)
         break
       }
       case 'unary':
@@ -203,7 +206,7 @@ export function evaluateExpression(
               span: binary.span,
             })
         }
-        value = descendToValue(binary.right, pending, context)
+        value = descend(binary.right)
         break
       }
       case 'additionRight': {
@@ -257,12 +260,12 @@ export function evaluateExpression(
         args.push({ value, span: frame.argumentSpan })
         const next = node.args[args.length]
         if (next === undefined) {
-          value = frame.evaluate(args, context, node.span)
+          value = frame.evaluate(args, context, node.span, timeZone)
           break
         }
         frame.argumentSpan = next.span
         pending.push(frame)
-        value = descendToValue(next, pending, context)
+        value = descend(next)
         break
       }
       case 'pathKey': {
@@ -274,10 +277,7 @@ export function evaluateExpression(
         walk.target = readOwnValue(walk.target, value)
         walk.index++
         const next = continuePath(walk, pending)
-        value =
-          next.kind === 'value'
-            ? next.value
-            : descendToValue(next.expression, pending, context)
+        value = next.kind === 'value' ? next.value : descend(next.expression)
         break
       }
       case 'listArgument': {
@@ -395,6 +395,7 @@ function descendToValue(
   node: ExpressionAst,
   pending: PendingOperation[],
   context: ZslContext,
+  timeZone: string | undefined,
 ): LiteralValue {
   while (node.kind !== 'literal') {
     switch (node.kind) {
@@ -411,10 +412,10 @@ function descendToValue(
         node = node.left
         break
       case 'call': {
-        const evaluate = resolveCall(node)
+        const evaluate = resolveCall(node, timeZone)
         const first = node.args[0]
         if (first === undefined) {
-          return evaluate([], context, node.span)
+          return evaluate([], context, node.span, timeZone)
         }
         pending.push({
           kind: 'call',

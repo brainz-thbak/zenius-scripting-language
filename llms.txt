@@ -21,7 +21,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 
 ## 시작하기
 
-- [공개 API 가이드](docs/api.md): 실행 환경, 인스턴스 길이 한도, `compile()`·`evaluate()`·`getAstSnapshot()`·`tokenize()`·`diagnose()`·`checkPaths()`·`complete()`·`signatureHelp()` 흐름, 오류와 진단, 피연산자 자리의 함수 이름과 최상위 키 및 `::` 뒤 하위 키 완성, 함수 시그니처 도움말
+- [공개 API 가이드](docs/api.md): 실행 환경, 인스턴스 길이 한도와 기본 시간대, `compile()`·`evaluate()`·`getAstSnapshot()`·`tokenize()`·`diagnose()`·`checkPaths()`·`complete()`·`signatureHelp()` 흐름, 오류와 진단, 피연산자 자리의 함수 이름과 최상위 키 및 `::` 뒤 하위 키 완성, 함수 시그니처 도움말
 
 ## 언어
 
@@ -49,7 +49,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 ## 함수
 
 - [FORMAT_NUM](docs/functions/format-num.md): 숫자를 지정한 숫자 서식의 문자열로 표시한다.
-- [FORMAT_DATE](docs/functions/format-date.md): ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초를 지정한 IANA 시간대와 서식으로 표시한다.
+- [FORMAT_DATE](docs/functions/format-date.md): ISO 날짜·시간 문자열 또는 UTC 에포크 밀리초를 날짜 토큰과 문구로 이루어진 서식으로 표시한다. 인스턴스에 기본 시간대가 있으면 셋째 인자를 생략할 수 있다.
 - [NUM](docs/functions/num.md): 숫자를 나타내는 문자열을 숫자로 바꾼다.
 - [DATE](docs/functions/date.md): ISO 날짜·시간 문자열을 에포크 밀리초 숫자로 바꾼다.
 - [EXIST](docs/functions/exist.md): 경로에 값이 저장되어 있는지 불리언으로 반환한다.
@@ -60,7 +60,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 ## API 레퍼런스
 
 - [API 레퍼런스 목차](docs/api-reference/index.md): 공개 타입, 메서드, 오류 목록
-- [ZSL](docs/api-reference/zsl.md): 템플릿을 컴파일·진단·완성하고 경로를 검사하며 토큰으로 나누고 호출 시그니처를 찾는 인스턴스와 입출력 길이 한도
+- [ZSL](docs/api-reference/zsl.md): 템플릿을 컴파일·진단·완성하고 경로를 검사하며 토큰으로 나누고 호출 시그니처를 찾는 인스턴스와 설정
 - [ZSL.compile()](docs/api-reference/compile.md): 템플릿 원문을 파싱·검사해 `Expression`을 반환한다.
 - [Expression](docs/api-reference/expression.md): 컴파일된 템플릿 타입
 - [Expression.evaluate()](docs/api-reference/evaluate.md): 컨텍스트로 표현식을 평가해 결과 문자열을 만든다.
@@ -73,7 +73,7 @@ expression.evaluate({ event: { severity: 6 } }) // 'test: {10}'
 - [ZSL.complete()](docs/api-reference/complete.md): 피연산자 자리의 함수 이름과 최상위 키, `::` 뒤의 하위 키를 후보로 제안한다. 바꿀 원문 범위도 돌려준다.
 - [ZslSchema](docs/api-reference/schema.md): 완성 후보를 찾고 경로를 검사하는 컨텍스트 키 트리 타입
 - [ZSL.signatureHelp()](docs/api-reference/signature-help.md): 커서를 감싼 함수 호출의 시그니처와 커서가 있는 인자의 위치를 돌려준다. 얼린 함수 시그니처 표 `zslFunctionSignatures`
-- [ZslOptions](docs/api-reference/zsl-options.md): `maxInputLength`, `maxOutputLength` 설정
+- [ZslOptions](docs/api-reference/zsl-options.md): `maxInputLength`, `maxOutputLength`, `timeZone` 설정
 - [ZslError](docs/api-reference/zsl-error.md): 모든 ZSL 오류의 추상 기본 클래스와 `code`, `issues`
 - [ZslIssue](docs/api-reference/zsl-issue.md): 오류 세부 항목의 메시지와 원문 범위
 - [오류 클래스와 코드](docs/api-reference/error-codes.md): 공개 오류 클래스별 발생 조건과 `code`

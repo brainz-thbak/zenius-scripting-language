@@ -29,8 +29,8 @@
 
 ### 기본 시간대
 
-- `ZslOptions`에 `timeZone?: string`을 둔다. 생성자는 호출 인자와 같은 규칙으로 이름과 실행 환경의 지원 여부를 확인한다. 문자열이 아니거나 지원하지 않는 이름이면 `RangeError`다.
-- 인스턴스는 `readonly timeZone: string | undefined`를 공개한다. 값은 IANA 목록의 표기로 대소문자를 맞춘 것이며 별칭은 풀지 않는다.
+- `ZslOptions`에 `timeZone?: string | undefined`를 둔다. 생략하거나 `undefined`를 전달하면 기본 시간대가 없다. 생성자는 그 밖의 값을 호출 인자와 같은 규칙으로 검사한다. 값이 문자열이 아니거나 실행 환경이 지원하는 유효한 시간대 이름이 아니면 `RangeError`를 던진다.
+- 인스턴스는 `readonly timeZone?: string | undefined`를 공개한다. 값은 IANA 목록의 표기로 대소문자를 맞춘 것이며 별칭은 풀지 않는다.
 - 이 옵션이 있는 인스턴스의 `FORMAT_DATE`는 인자 두 개 또는 세 개를 받는다. 셋째 인자가 옵션보다 우선한다. 셋째 인자의 `null`은 생략이 아니라 타입 오류다.
 - 옵션이 없는 인스턴스는 인자 세 개가 필요하다.
 - 실행 환경의 시간대는 읽지 않는다.

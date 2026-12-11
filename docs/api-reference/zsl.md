@@ -1,6 +1,6 @@
 # ZSL
 
-템플릿을 컴파일·진단·완성하고 경로를 검사하거나 토큰으로 나누고 호출 시그니처를 찾는 인스턴스를 생성한다. 인스턴스에 입력과 출력의 길이 한도를 지정할 수 있다.
+템플릿을 컴파일·진단·완성하고 경로를 검사하거나 토큰으로 나누고 호출 시그니처를 찾는 인스턴스를 생성한다. 인스턴스에 입출력 길이 한도와 `FORMAT_DATE`의 기본 시간대를 지정할 수 있다.
 
 ```ts
 constructor(options?: ZslOptions)
@@ -8,9 +8,9 @@ constructor(options?: ZslOptions)
 
 ## 매개변수
 
-| 이름      | 타입                           | 설명                                           |
-| --------- | ------------------------------ | ---------------------------------------------- |
-| `options` | [`ZslOptions`](zsl-options.md) | 선택 사항. 입력과 출력의 길이 한도를 지정한다. |
+| 이름      | 타입                           | 설명                                                  |
+| --------- | ------------------------------ | ----------------------------------------------------- |
+| `options` | [`ZslOptions`](zsl-options.md) | 선택 사항. 입출력 길이 한도와 기본 시간대를 지정한다. |
 
 ## 반환값
 
@@ -31,16 +31,23 @@ constructor(options?: ZslOptions)
 
 길이 한도는 UTF-16 코드 단위로 계산한다. 기본값은 입력 16,384, 출력 65,536이다. 각 옵션을 생략하거나 `undefined`로 지정하면 해당 기본값을 사용한다. 인스턴스에서 `maxInputLength`와 `maxOutputLength`를 읽을 수 있다.
 
-옵션에 `null`, 배열, 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 길이 한도가 0 이상의 안전한 정수가 아니면 `RangeError`를 던진다.
+`readonly timeZone?: string | undefined`는 인스턴스의 기본 시간대다. 이 속성은 대소문자를 IANA 목록에 맞춘 이름을 반환하고 별칭은 그대로 보존한다. 기본 시간대를 지정하지 않으면 `undefined`다.
+
+옵션에 `null`, 배열, 또는 `undefined` 이외의 원시값을 전달하면 `TypeError`를 던진다. 길이 한도가 0 이상의 안전한 정수가 아니면 `RangeError`를 던진다. `timeZone`이 `undefined`가 아니면 `UTC` 또는 실행 환경이 지원하는 IANA 시간대 이름이어야 하며, 그렇지 않으면 `RangeError`를 던진다.
 
 ## 예제
 
 ```ts
 import { ZSL } from '@rnd2/zsl'
 
-const zsl = new ZSL({ maxInputLength: 256, maxOutputLength: 128 })
+const zsl = new ZSL({
+  maxInputLength: 256,
+  maxOutputLength: 128,
+  timeZone: 'asia/seoul',
+})
 
 zsl.maxInputLength // 256
+zsl.timeZone // 'Asia/Seoul'
 zsl.compile('합계: ${4 + 6}').evaluate() // '합계: 10'
 zsl.tokenize('합계: ${4 + 6}')
 ```

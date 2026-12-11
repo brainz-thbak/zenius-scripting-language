@@ -20,6 +20,7 @@ export type TemplateSegmentResult = TemplatePart | TemplateSegmentError
 // ZslSyntaxError · ZslValidationError 가 아닌 예외는 엔진 버그이므로 그대로 던진다.
 export function* readTemplate(
   source: string,
+  timeZone?: string,
 ): Generator<TemplateSegmentResult> {
   for (const segment of segmentTemplate(source)) {
     if (segment.kind === 'text') {
@@ -33,17 +34,18 @@ export function* readTemplate(
       }
       continue
     }
-    yield readExpressionSegment(source, segment.expressionSpan)
+    yield readExpressionSegment(source, segment.expressionSpan, timeZone)
   }
 }
 
 function readExpressionSegment(
   source: string,
   span: SourceSpan,
+  timeZone: string | undefined,
 ): TemplateSegmentResult {
   try {
     const expression = parseExpression(source, span)
-    checkExpression(expression)
+    checkExpression(expression, timeZone)
     return { kind: 'expression', expression }
   } catch (error) {
     if (
@@ -56,9 +58,12 @@ function readExpressionSegment(
   }
 }
 
-export function compileTemplate(source: string): TemplateAst {
+export function compileTemplate(
+  source: string,
+  timeZone?: string,
+): TemplateAst {
   const parts: TemplatePart[] = []
-  for (const result of readTemplate(source)) {
+  for (const result of readTemplate(source, timeZone)) {
     if (result.kind === 'error') {
       throw result.error
     }
