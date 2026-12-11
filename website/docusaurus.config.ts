@@ -2,11 +2,9 @@ import type { Config, Plugin } from '@docusaurus/types'
 import type { Options, ThemeConfig } from '@docusaurus/preset-classic'
 import packageManifest from '../package.json'
 import {
-  organizationName,
-  projectName,
   repositoryOnlyFiles,
   repositoryOnlyFolders,
-  resolveRepositoryLinks,
+  stripUnpublishedLinks,
   writePublishedDocs,
 } from '../scripts/published-docs'
 
@@ -38,10 +36,8 @@ function excludeMonacoFromServer(): Plugin {
 
 const config: Config = {
   title: 'ZSL',
-  url: process.env.ZSL_SITE_URL || `https://${organizationName}.github.io`,
+  url: process.env.ZSL_SITE_URL || 'http://localhost',
   baseUrl,
-  organizationName,
-  projectName,
   customFields: {
     zslVersion: packageManifest.version,
   },
@@ -53,6 +49,8 @@ const config: Config = {
   onBrokenAnchors: 'throw',
   markdown: {
     format: 'detect',
+    preprocessor: ({ filePath, fileContent }) =>
+      stripUnpublishedLinks(filePath, fileContent),
     hooks: {
       onBrokenMarkdownLinks: 'throw',
     },
@@ -69,7 +67,6 @@ const config: Config = {
             ...repositoryOnlyFolders.map((name) => `${name}/**`),
             ...repositoryOnlyFiles,
           ],
-          beforeDefaultRemarkPlugins: [resolveRepositoryLinks],
         },
         blog: false,
         theme: {

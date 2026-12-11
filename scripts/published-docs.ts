@@ -3,7 +3,6 @@ import {
   globSync,
   mkdirSync,
   readFileSync,
-  statSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
@@ -12,35 +11,24 @@ import type { Root } from 'mdast'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { visit } from 'unist-util-visit'
 
-export const organizationName = 'brainz-thbak'
-export const projectName = 'zenius-scripting-language'
 export const repositoryOnlyFolders = ['adr', 'roadmap']
-export const repositoryOnlyFiles = ['ebnf.md', 'verification.md']
+export const repositoryOnlyFiles = ['verification.md']
 
-const repositoryUrl = `https://github.com/${organizationName}/${projectName}`
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const docsRoot = resolve(repositoryRoot, 'docs')
 
-interface RelativeLink {
-  target: string
-  repoPath: string
-  suffix: string
-}
+// 사이트 페이지가 아닌 문법 원문. 문서가 상대 경로로 가리키므로 함께 배포한다.
+const grammarPath = 'spec/zsl.ebnf'
 
 function toRepoPath(path: string) {
   return relative(repositoryRoot, path).split(sep).join('/')
 }
 
-function parseRelativeLink(
-  source: string,
-  url: string,
-): RelativeLink | undefined {
-  const match = /^([^?#]+)(.*)$/.exec(url)
-  if (!match || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(url)) return undefined
+function toLinkedRepoPath(source: string, url: string) {
+  const linkPath = /^[^?#]+/.exec(url)?.[0]
+  if (!linkPath || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(url)) return undefined
 
-  const [, linkPath, suffix] = match
-  const target = resolve(dirname(source), linkPath)
-  return { target, repoPath: toRepoPath(target), suffix }
+  return toRepoPath(resolve(dirname(source), linkPath))
 }
 
 function isRepositoryOnlyDoc(repoPath: string) {
@@ -61,69 +49,93 @@ function isPublishedDoc(repoPath: string) {
   )
 }
 
-function toRepositoryUrl({ target, repoPath, suffix }: RelativeLink) {
-  const entry = statSync(target, { throwIfNoEntry: false })
-  if (!entry) return undefined
-
-  const view = entry.isDirectory() ? 'tree' : 'blob'
-  return `${repositoryUrl}/${view}/main/${repoPath}${suffix}`
+interface LinkSpan {
+  start: number
+  end: number
+  label: string
+  published: boolean
 }
 
-/** 사이트 HTML 페이지에서 저장소에만 있는 파일로 가는 링크를 GitHub 주소로 바꾸는 remark 플러그인 */
-export function resolveRepositoryLinks() {
-  return (tree: Root, file: { path?: string }) => {
-    const source = file.path
-    if (!source) return
-
-    visit(tree, (node) => {
-      if (node.type !== 'link' && node.type !== 'definition') return
-
-      const link = parseRelativeLink(source, node.url)
-      if (!link) return
-
-      if (
-        isRepositoryOnlyDoc(link.repoPath) ||
-        /^(?:package\.json$|(?:src|tests)\/)/.test(link.repoPath)
-      ) {
-        node.url = toRepositoryUrl(link) ?? node.url
-      }
-    })
-  }
-}
-
-// 배포된 원문 Markdown은 공개 문서끼리만 상대 경로로 이어지므로,
-// 그 밖의 대상을 가리키는 상대 링크는 GitHub 주소로 바꿔야 끊기지 않는다.
-function rewriteSourceLinks(source: string, markdown: string) {
-  const edits: { start: number; end: number; url: string }[] = []
+function collectLinks(source: string, markdown: string) {
+  const links: LinkSpan[] = []
 
   visit(fromMarkdown(markdown), (node) => {
     if (node.type !== 'link' && node.type !== 'definition') return
 
-    const link = parseRelativeLink(source, node.url)
-    if (!link || isPublishedDoc(link.repoPath)) return
-
-    const url = toRepositoryUrl(link)
-    const start = node.position?.start.offset ?? -1
-    const end = node.position?.end.offset ?? -1
-    const at = markdown.lastIndexOf(node.url, end - node.url.length)
-    if (!url || at < start) {
-      throw new Error(`${source}: 링크를 바꿀 수 없다: ${node.url}`)
+    const repoPath = toLinkedRepoPath(source, node.url)
+    const published =
+      repoPath === undefined ||
+      repoPath === grammarPath ||
+      isPublishedDoc(repoPath)
+    const start = node.position?.start.offset
+    const end = node.position?.end.offset
+    if (node.type === 'definition' || start === undefined || !end) {
+      if (published) return
+      throw new Error(`${source}: 링크를 지울 수 없다: ${node.url}`)
     }
-    edits.push({ start: at, end: at + node.url.length, url })
+    const label = markdown.slice(start + 1, markdown.lastIndexOf('](', end))
+    links.push({ start, end, label, published })
   })
 
-  return edits
-    .sort((a, b) => b.start - a.start)
-    .reduce(
-      (text, edit) =>
-        text.slice(0, edit.start) + edit.url + text.slice(edit.end),
-      markdown,
-    )
+  return links
+}
+
+// 줄 끝에 ` · `로 늘어놓은 참고 링크는 통째로 지우고, 문장 안의 링크는 글자만 남긴다.
+function stripLine(line: string, offset: number, links: LinkSpan[]) {
+  const text = (link: LinkSpan) =>
+    line.slice(link.start - offset, link.end - offset)
+  const references: LinkSpan[] = []
+  let head = line.trimEnd().length
+
+  for (const link of [...links].reverse()) {
+    if (link.end - offset !== head) break
+    references.unshift(link)
+    head = line
+      .slice(0, link.start - offset)
+      .replace(/\s*(?:·\s*)?$/, '').length
+  }
+
+  let body = line.slice(0, head)
+  for (const link of [...links].reverse()) {
+    if (link.published || references.includes(link)) continue
+    body =
+      body.slice(0, link.start - offset) +
+      link.label +
+      body.slice(link.end - offset)
+  }
+
+  const kept = references.filter((link) => link.published).map(text)
+  return [body, kept.join(' · ')].filter(Boolean).join(' ')
 }
 
 /**
- * 공개 문서의 원문을 `outDir/docs/`에, `llms.txt`를 `outDir/`에 쓴다.
- * `llms.txt`의 링크는 `docs/` 상대 경로이므로 두 파일의 위치 관계를 유지해야 한다.
+ * 배포하는 문서는 함께 배포하는 파일만 가리키므로, 그 밖의 대상을 가리키는 상대 링크는 지운다.
+ * 패키지의 원문과 사이트 페이지에 같은 규칙을 적용한다.
+ */
+export function stripUnpublishedLinks(source: string, markdown: string) {
+  const links = collectLinks(source, markdown)
+  let offset = 0
+
+  const lines = markdown.split('\n').map((line) => {
+    const start = offset
+    offset += line.length + 1
+    const inLine = links.filter((l) => l.start >= start && l.start < offset)
+    if (inLine.every((link) => link.published)) return line
+
+    const stripped = stripLine(line, start, inLine)
+    return /^\s*(?:[-*])?$/.test(stripped) ? undefined : stripped
+  })
+
+  return lines
+    .filter((line) => line !== undefined)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n*$/, '\n')
+}
+
+/**
+ * 공개 문서의 원문을 `outDir/docs/`에, 문법을 `outDir/spec/`에, `llms.txt`를 `outDir/`에 쓴다.
+ * 서로를 상대 경로로 가리키므로 세 위치의 관계를 유지해야 한다.
  */
 export function writePublishedDocs(outDir: string) {
   copyFileSync(resolve(repositoryRoot, 'llms.txt'), resolve(outDir, 'llms.txt'))
@@ -136,7 +148,13 @@ export function writePublishedDocs(outDir: string) {
     mkdirSync(dirname(output), { recursive: true })
     writeFileSync(
       output,
-      rewriteSourceLinks(source, readFileSync(source, 'utf8')),
+      stripUnpublishedLinks(source, readFileSync(source, 'utf8')),
     )
   }
+
+  mkdirSync(resolve(outDir, 'spec'), { recursive: true })
+  copyFileSync(
+    resolve(repositoryRoot, grammarPath),
+    resolve(outDir, grammarPath),
+  )
 }

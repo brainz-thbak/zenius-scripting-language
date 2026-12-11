@@ -13,7 +13,7 @@ ZSL의 실행 대상은 웹 브라우저와 Node.js다. 두 환경에 같은 공
 
 ## AI 코딩 에이전트용 문서
 
-패키지에는 설치한 버전과 일치하는 문서가 들어 있다. `node_modules/@rnd2/zsl/dist/llms.txt`는 문서 목록이고, 각 문서의 Markdown 원문은 `node_modules/@rnd2/zsl/dist/docs/`에 있다. 패키지에 포함되지 않는 소스, 테스트, ADR로 가는 링크는 GitHub 주소를 가리킨다.
+패키지에는 설치한 버전과 일치하는 문서가 들어 있다. `node_modules/@rnd2/zsl/dist/llms.txt`는 문서 목록이고, 각 문서의 Markdown 원문은 `node_modules/@rnd2/zsl/dist/docs/`에 있다. EBNF 문법은 `node_modules/@rnd2/zsl/dist/spec/zsl.ebnf`에 있다.
 
 ZSL을 사용하는 프로젝트의 `AGENTS.md`에 아래 내용을 추가하면 에이전트가 ZSL 코드를 작성하기 전에 설치된 버전의 문서를 읽는다.
 
